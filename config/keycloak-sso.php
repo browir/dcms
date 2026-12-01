@@ -24,11 +24,12 @@ return [
 
     /*
     | Tujuan kembali setelah logout SSO (post_logout_redirect_uri). Default = redirect_uri
-    | (callback) karena URI itu pasti terdaftar di "Valid Redirect URIs", dan Keycloak memakai
-    | daftar tersebut bila "Valid post logout redirect URIs" kosong / "+". Kunjungan callback
-    | tanpa ?code diarahkan ke halaman login oleh KeycloakPostLogoutRedirect middleware.
-    | Isi dengan URL lain (mis. https://<domain>/admin/login) hanya jika URL itu sudah
-    | didaftarkan di Keycloak → client → "Valid post logout redirect URIs".
+    | (callback). WAJIB: Keycloak → Clients → <client> → "Valid post logout redirect URIs"
+    | diisi "+" (pakai daftar Valid Redirect URIs) atau URL/pola DCMS (mis.
+    | https://<domain>/*). Kolom KOSONG = tidak ada URI yang diizinkan → "Invalid redirect uri".
+    | Kunjungan callback tanpa ?code diarahkan ke halaman login oleh KeycloakPostLogoutRedirect.
+    | Isi dengan URL lain (mis. https://<domain>/admin/login) hanya jika URL itu cocok dengan
+    | "Valid post logout redirect URIs".
     */
     'post_logout_redirect_uri' => env('KEYCLOAK_POST_LOGOUT_REDIRECT_URI'),
 
