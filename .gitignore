@@ -24,3 +24,9 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /*.zip
+
+# graphify (local only)
+/graphify-out
+/CLAUDE.md
+/.claude
+/.graphifyignore

@@ -8,7 +8,6 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Plugins\ActivityLogPlugin;
 use App\Support\Branding;
-use App\Support\Sso\Sso;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -46,8 +45,8 @@ class AdminPanelProvider extends PanelProvider
             ->darkMode(true)
             ->defaultThemeMode(ThemeMode::Light)
             ->login(Login::class)
-            // Saat SSO Keycloak aktif semua karyawan masuk lewat SSO — pendaftaran akun mandiri dimatikan.
-            ->registration(Sso::enabled() ? null : Register::class)
+            // Pendaftaran akun DCMS tetap tersedia berdampingan dengan login SSO (config app.registration_enabled).
+            ->registration(config('app.registration_enabled') ? Register::class : null)
             ->colors([
                 'primary' => Color::Blue,
                 'gray' => Color::Slate,

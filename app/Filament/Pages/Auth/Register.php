@@ -35,7 +35,9 @@ class Register extends BaseRegister
     {
         $user = parent::handleRegistration($data);
 
-        $user->assignRole('user');
+        // findOrCreate: role 'user' dibuat RoleAccess::sync(), tapi jangan sampai pendaftaran
+        // gagal di server yang seeder-nya belum dijalankan.
+        $user->assignRole(\Spatie\Permission\Models\Role::findOrCreate('user', 'web'));
 
         return $user;
     }

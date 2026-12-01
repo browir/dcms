@@ -59,11 +59,11 @@ Atau jalankan server, queue, log, dan Vite sekaligus dengan `composer dev`.
 
 ## Login SSO (Keycloak)
 
-Karyawan masuk dengan akun SSO Syifa Global Group lewat package [`syifa/keycloak-sso`](https://github.com/ahyaghifari/sgg-sso) — tidak perlu mendaftar. SSO aktif kalau `KEYCLOAK_CLIENT_ID` dan `KEYCLOAK_BASE_URL` terisi; saat aktif, pendaftaran akun mandiri dimatikan dan login lokal tetap tersedia sebagai cadangan administrator.
+Karyawan masuk dengan akun SSO Syifa Global Group lewat package [`syifa/keycloak-sso`](https://github.com/ahyaghifari/sgg-sso) — tidak perlu mendaftar. SSO aktif kalau `KEYCLOAK_CLIENT_ID` dan `KEYCLOAK_BASE_URL` terisi; login & pendaftaran akun DCMS tetap tersedia berdampingan (link **Buat Akun** di halaman login) untuk pengguna tanpa akun HRIS/SSO. Tutup pendaftaran dengan `DCMS_REGISTRATION_ENABLED=false`.
 
 1. **Keycloak** — buat client khusus DCMS (Standard Flow + Client Authentication):
    - *Valid Redirect URIs*: `https://<domain-dcms>/auth/keycloak/callback`
-   - *Valid post logout redirect URIs*: `https://<domain-dcms>/admin/login`
+   - *Valid post logout redirect URIs*: `+` (ikut Valid Redirect URIs). Setelah logout Keycloak kembali ke callback, lalu DCMS mengarahkan ke `/admin/login`. Kalau `KEYCLOAK_POST_LOGOUT_REDIRECT_URI` diisi URL lain, URL itu wajib didaftarkan di sini — jika tidak, logout gagal dengan "Invalid redirect uri".
    - Mapper *Client Roles* dengan **Add to userinfo** aktif. Buat client role `dcms-admin`, `dcms-direktur`, `dcms-kabid` dan assign ke grup jabatan.
 2. **HRIS** — minta token API (panel `/keycloak` → Aplikasi Terhubung) untuk `HRIS_API_TOKEN`.
 3. Isi variabel `KEYCLOAK_*` dan `HRIS_API_*` di `.env` (lihat `.env.example`), lalu:

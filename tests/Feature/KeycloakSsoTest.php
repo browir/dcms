@@ -119,7 +119,7 @@ class KeycloakSsoTest extends TestCase
             'org_unit' => ['department' => 'rsu-bjb-keperawatan', 'division' => 'rsu-bjb-keperawatan-icu'],
         ]);
 
-        $this->get('/auth/keycloak/callback')->assertRedirect('/admin');
+        $this->get('/auth/keycloak/callback?code=test-code&state=test-state')->assertRedirect('/admin');
 
         $user = User::query()->where('nip', '19900101')->sole();
         $this->assertAuthenticatedAs($user);
@@ -143,7 +143,7 @@ class KeycloakSsoTest extends TestCase
         $this->keycloakReturns($this->claims());
         $this->hrisReturns(null);
 
-        $this->get('/auth/keycloak/callback')->assertRedirect('/admin');
+        $this->get('/auth/keycloak/callback?code=test-code&state=test-state')->assertRedirect('/admin');
 
         $this->assertSame(1, User::query()->count());
         $existing->refresh();
@@ -160,14 +160,14 @@ class KeycloakSsoTest extends TestCase
         $this->hrisReturns(null);
 
         $this->keycloakReturns($this->claims(['resource_access' => ['dcms' => ['roles' => ['dcms-kabid']]]]));
-        $this->get('/auth/keycloak/callback');
+        $this->get('/auth/keycloak/callback?code=test-code&state=test-state');
         $user = User::query()->sole();
         $this->assertTrue($user->hasRole('kabid'));
 
         // Login berikutnya tanpa role kabid di Keycloak → dicabut, role dasar tetap ada.
         auth()->logout();
         $this->keycloakReturns($this->claims(['resource_access' => ['dcms' => ['roles' => []]]]));
-        $this->get('/auth/keycloak/callback');
+        $this->get('/auth/keycloak/callback?code=test-code&state=test-state');
         $user->refresh()->unsetRelation('roles');
         $this->assertFalse($user->hasRole('kabid'));
         $this->assertTrue($user->hasRole('pegawai'));
@@ -186,7 +186,7 @@ class KeycloakSsoTest extends TestCase
         $this->keycloakReturns($this->claims());
         $this->hrisReturns(['nip' => '19900101', 'name' => 'Siti', 'email' => 'siti@syifa.test', 'org_unit' => ['department' => 'rsu-bjb-farmasi']]);
 
-        $this->get('/auth/keycloak/callback');
+        $this->get('/auth/keycloak/callback?code=test-code&state=test-state');
 
         $user->refresh();
         $this->assertSame($newDept->id, $user->department_id);
@@ -203,7 +203,7 @@ class KeycloakSsoTest extends TestCase
         $this->keycloakReturns($this->claims());
         $this->hrisReturns(null);
 
-        $this->get('/auth/keycloak/callback')->assertRedirect('/')->assertSessionHasErrors('keycloak');
+        $this->get('/auth/keycloak/callback?code=test-code&state=test-state')->assertRedirect('/')->assertSessionHasErrors('keycloak');
         $this->assertGuest();
 
         // Pesan error diteruskan sampai halaman login.
@@ -229,7 +229,39 @@ class KeycloakSsoTest extends TestCase
 
         $this->assertGuest();
         $this->assertStringStartsWith('https://sso.test/realms/sgg/protocol/openid-connect/logout', $response->headers->get('Location'));
-        $this->assertStringContainsString(urlencode(url('/admin/login')), $response->headers->get('Location'));
+        // Default kembali ke callback (pasti terdaftar di Valid Redirect URIs Keycloak).
+        $this->assertStringContainsString('post_logout_redirect_uri='.urlencode(url('/auth/keycloak/callback')), $response->headers->get('Location'));
+    }
+
+    public function test_logout_sso_memakai_post_logout_redirect_uri_dari_config(): void
+    {
+        config(['keycloak-sso.post_logout_redirect_uri' => 'https://dcms.test/admin/login']);
+        $user = User::create(['name' => 'Siti', 'username' => 'siti', 'email' => 'siti@syifa.test', 'password' => 'x']);
+
+        $response = $this->actingAs($user)
+            ->withSession(['keycloak.sso' => true])
+            ->post(route('filament.admin.auth.logout'));
+
+        $this->assertStringContainsString('post_logout_redirect_uri='.urlencode('https://dcms.test/admin/login'), $response->headers->get('Location'));
+    }
+
+    public function test_kembali_dari_logout_keycloak_diarahkan_ke_halaman_login(): void
+    {
+        $this->get('/auth/keycloak/callback')
+            ->assertRedirect(Filament::getPanel('admin')->getLoginUrl());
+    }
+
+    public function test_pendaftaran_akun_dcms_tetap_tersedia_saat_sso_aktif(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $this->assertTrue(Filament::getPanel('admin')->hasRegistration());
+        $this->get(Filament::getPanel('admin')->getRegistrationUrl())->assertOk();
+
+        Livewire::test(Login::class)
+            ->assertSee('Masuk dengan Akun SSO')
+            ->assertSee('Buat Akun')
+            ->assertSee(Filament::getPanel('admin')->getRegistrationUrl(), escape: false);
     }
 
     public function test_logout_akun_lokal_tetap_ke_halaman_login(): void

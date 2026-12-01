@@ -14,7 +14,7 @@ return [
     /*
     | Kredensial client Keycloak khusus DCMS (Standard Flow + Client Authentication).
     | SSO dianggap aktif kalau KEYCLOAK_CLIENT_ID terisi — tombol "Masuk dengan SSO"
-    | muncul di halaman login dan pendaftaran akun mandiri dimatikan.
+    | muncul di halaman login. Pendaftaran akun DCMS diatur terpisah (DCMS_REGISTRATION_ENABLED).
     */
     'client_id' => env('KEYCLOAK_CLIENT_ID'),
     'client_secret' => env('KEYCLOAK_CLIENT_SECRET'),
@@ -22,11 +22,21 @@ return [
     'base_url' => env('KEYCLOAK_BASE_URL'),
     'realm' => env('KEYCLOAK_REALM'),
 
+    /*
+    | Tujuan kembali setelah logout SSO (post_logout_redirect_uri). Default = redirect_uri
+    | (callback) karena URI itu pasti terdaftar di "Valid Redirect URIs", dan Keycloak memakai
+    | daftar tersebut bila "Valid post logout redirect URIs" kosong / "+". Kunjungan callback
+    | tanpa ?code diarahkan ke halaman login oleh KeycloakPostLogoutRedirect middleware.
+    | Isi dengan URL lain (mis. https://<domain>/admin/login) hanya jika URL itu sudah
+    | didaftarkan di Keycloak → client → "Valid post logout redirect URIs".
+    */
+    'post_logout_redirect_uri' => env('KEYCLOAK_POST_LOGOUT_REDIRECT_URI'),
+
     'routes' => [
         'prefix' => 'auth/keycloak',
         'middleware' => ['web'],
         'redirect_after_login' => '/admin',
-        // Harus terdaftar di Keycloak → client → "Valid post logout redirect URIs".
+        // Dipakai route logout bawaan package. Logout panel DCMS memakai post_logout_redirect_uri di atas.
         'redirect_after_logout' => '/admin/login',
     ],
 

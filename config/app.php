@@ -54,6 +54,12 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
+    | Pendaftaran akun DCMS mandiri (link "Buat Akun" di halaman login). Tetap tersedia
+    | walau SSO Keycloak aktif, untuk pengguna tanpa akun HRIS/SSO. Set false untuk menutup.
+    */
+    'registration_enabled' => (bool) env('DCMS_REGISTRATION_ENABLED', true),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------

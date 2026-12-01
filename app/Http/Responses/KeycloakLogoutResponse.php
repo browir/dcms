@@ -21,8 +21,14 @@ class KeycloakLogoutResponse extends LogoutResponse
             return parent::toResponse($request);
         }
 
+        // Harus terdaftar di Keycloak, kalau tidak Keycloak menolak dengan "Invalid redirect uri"
+        // dan sesi SSO tidak berakhir. Default ke callback yang pasti terdaftar (lihat config).
+        $postLogoutUri = config('keycloak-sso.post_logout_redirect_uri')
+            ?: config('keycloak-sso.redirect_uri')
+            ?: url('/auth/keycloak/callback');
+
         return redirect()->away(Socialite::driver('keycloak')->getLogoutUrl(
-            url(config('keycloak-sso.routes.redirect_after_logout', '/admin/login')),
+            $postLogoutUri,
             config('keycloak-sso.client_id'),
             // id_token_hint: Keycloak langsung logout & kembali ke DCMS tanpa halaman konfirmasi.
             $request->attributes->get('keycloak_id_token'),

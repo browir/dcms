@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
         $middleware->append(\App\Http\Middleware\SecurityHeadersMiddleware::class);
+        $middleware->prepend(\App\Http\Middleware\KeycloakPostLogoutRedirect::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
