@@ -128,6 +128,20 @@ $bottomBarItems = \App\Support\MobileNavigation::bottomBar();
 
     @media (max-width: 1023.98px) {
 
+        /* Ukuran bar bawah dan tepi aman layar (home indicator iPhone, gesture bar Android).
+           env() bernilai 0 bila meta viewport tidak memakai viewport-fit=cover (lihat pwa-head). */
+        :root {
+            --dcms-mbb-h: 64px;
+            --dcms-safe-b: env(safe-area-inset-bottom, 0px);
+            --dcms-mbb-total: calc(var(--dcms-mbb-h) + var(--dcms-safe-b));
+        }
+
+        /* Landscape di ponsel berponi: jangan biarkan konten masuk ke bawah poni */
+        html {
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+        }
+
         /* 1. Kembalikan Topbar Biru Tua ke Posisi Atas (Sticky Top) */
         .fi-topbar {
             position: sticky !important;
@@ -138,18 +152,40 @@ $bottomBarItems = \App\Support\MobileNavigation::bottomBar();
             border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
             border-top: none !important;
             box-shadow: none !important;
+            /* PWA iOS (status bar black-translucent): isi topbar turun di bawah status bar */
+            padding-top: env(safe-area-inset-top, 0px) !important;
+            min-height: calc(var(--topbar-height, 4rem) + env(safe-area-inset-top, 0px)) !important;
         }
 
         .fi-topbar header {
             background-color: #0B2545 !important;
         }
 
-        /* 2. Padding Bawah Halaman Lebih Tipis & Kompak */
+        /* 2. Ruang bawah halaman: setinggi bar + tepi aman + sedikit jarak napas,
+              agar tombol terakhir di halaman tidak tertutup bar */
         body,
         .fi-main,
         .fi-layout,
         .fi-main-ctn {
-            padding-bottom: 56px !important;
+            padding-bottom: calc(var(--dcms-mbb-total) + 16px) !important;
+        }
+
+        /* 2.5. Tombol aksi utama Filament: target sentuh minimal 44px */
+        .fi-header .fi-btn,
+        .fi-sc-actions .fi-btn,
+        .fi-modal-footer-actions .fi-btn {
+            min-height: 44px !important;
+            font-size: 14px !important;
+        }
+
+        .fi-sc-actions .fi-ac,
+        .fi-modal-footer-actions {
+            gap: 10px !important;
+        }
+
+        /* Aksi form sticky Filament menempel di bawah layar: angkat di atas bar */
+        .fi-sc-actions.fi-sticky .fi-ac {
+            bottom: calc(var(--dcms-mbb-total) + 8px) !important;
         }
 
         /* 3. High Z-Index & Clickability for Profile Icon / User Menu on Mobile */
@@ -199,15 +235,20 @@ $bottomBarItems = \App\Support\MobileNavigation::bottomBar();
             }
         }
 
-        /* 4. Compact Fixed Bottom Navigation Bar (Tinggi 48px) */
+        /* 4. Fixed Bottom Navigation Bar: 64px + tepi aman.
+              Latar putih memanjang ke bawah home indicator; tombol tetap di area 64px di atasnya. */
         .dcms-mobile-bottom-bar {
             position: fixed !important;
             bottom: 0 !important;
             left: 0 !important;
             right: 0 !important;
-            height: 48px !important;
+            height: var(--dcms-mbb-total) !important;
+            padding-bottom: var(--dcms-safe-b) !important;
+            padding-left: env(safe-area-inset-left, 0px) !important;
+            padding-right: env(safe-area-inset-right, 0px) !important;
+            box-sizing: border-box !important;
             background: #ffffff !important;
-            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08) !important;
+            box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06) !important;
             border-top: 1px solid #e2e8f0 !important;
             z-index: 999999 !important;
             display: flex !important;
@@ -217,13 +258,14 @@ $bottomBarItems = \App\Support\MobileNavigation::bottomBar();
 
         .dcms-mbb-container {
             display: flex !important;
-            align-items: center !important;
+            align-items: stretch !important;
             justify-content: space-around !important;
             width: 100% !important;
-            height: 100% !important;
-            max-width: 480px !important;
+            height: var(--dcms-mbb-h) !important;
+            max-width: 520px !important;
             margin: 0 auto !important;
-            padding: 0 4px !important;
+            padding: 6px 6px !important;
+            box-sizing: border-box !important;
             position: relative !important;
             pointer-events: auto !important;
         }
@@ -233,59 +275,97 @@ $bottomBarItems = \App\Support\MobileNavigation::bottomBar();
             flex-direction: column !important;
             align-items: center !important;
             justify-content: center !important;
-            gap: 1px !important;
-            flex: 1 !important;
-            height: 100% !important;
+            gap: 4px !important;
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+            min-height: 48px !important;
             text-decoration: none !important;
             color: #64748b !important;
             transition: color 0.15s ease !important;
             -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
             cursor: pointer !important;
             pointer-events: auto !important;
             /* Reset button styles */
             background: none !important;
             border: none !important;
-            padding: 0 !important;
+            border-radius: 14px !important;
+            padding: 0 2px !important;
             font-family: inherit !important;
             outline: none !important;
+        }
+
+        .dcms-mbb-item:focus-visible {
+            box-shadow: 0 0 0 2px #3b82f6 inset !important;
         }
 
         .dcms-mbb-item.active {
             color: #0b2545 !important;
         }
 
+        /* Ikon dalam "pill": pill terisi saat aktif, dan berkedip saat ditekan */
         .dcms-mbb-icon {
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
+            width: 56px !important;
+            max-width: 100% !important;
+            height: 30px !important;
+            border-radius: 999px !important;
+            transition: background-color 0.2s ease, transform 0.12s ease !important;
+        }
+
+        .dcms-mbb-item.active .dcms-mbb-icon {
+            background: rgba(11, 37, 69, 0.1) !important;
+        }
+
+        .dcms-mbb-item:active .dcms-mbb-icon {
+            background: rgba(11, 37, 69, 0.14) !important;
+            transform: scale(0.94) !important;
         }
 
         .dcms-mbb-icon svg {
-            width: 18px !important;
-            height: 18px !important;
+            width: 22px !important;
+            height: 22px !important;
         }
 
         .dcms-mbb-item.active .dcms-mbb-icon svg {
-            stroke-width: 2.5 !important;
+            stroke-width: 2.2 !important;
         }
 
         .dcms-mbb-label {
-            font-size: 9.5px !important;
+            font-size: 11px !important;
             font-weight: 500 !important;
             letter-spacing: 0 !important;
             white-space: nowrap !important;
-            line-height: 1 !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            max-width: 100% !important;
+            line-height: 1.2 !important;
         }
 
         .dcms-mbb-item.active .dcms-mbb-label {
             font-weight: 700 !important;
             color: #0b2545 !important;
         }
+
+        html.dark .dcms-mbb-item.active .dcms-mbb-icon {
+            background: rgba(147, 197, 253, 0.16) !important;
+        }
+
+        html.dark .dcms-mbb-item:active .dcms-mbb-icon {
+            background: rgba(147, 197, 253, 0.22) !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .dcms-mbb-icon { transition: none !important; }
+            .dcms-mbb-item:active .dcms-mbb-icon { transform: none !important; }
+        }
     }
 
     /* ── Pilihan tombol bar bawah (mis. Dokumen) — panel kecil di atas bar ── */
     .dcms-mbb-sheet {
-        position: fixed; inset: 0 0 48px 0; z-index: 999998;
+        position: fixed; inset: 0 0 var(--dcms-mbb-total, 48px) 0; z-index: 999998;
         background: rgba(15, 23, 42, .32);
         display: flex; align-items: flex-end; justify-content: center;
         animation: dcms-sheet-fade .15s ease-out;

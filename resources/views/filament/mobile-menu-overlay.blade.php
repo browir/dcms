@@ -98,7 +98,7 @@ $menuGroups = \App\Support\MobileNavigation::menuGroups(collect($bottomBar)->plu
                 </div>
             </div>
 
-            <div style="height: 40px"></div>
+            <div style="height: calc(40px + env(safe-area-inset-bottom, 0px))"></div>
         </div>
     </div>
 </div>
@@ -273,8 +273,8 @@ $menuGroups = \App\Support\MobileNavigation::menuGroups(collect($bottomBar)->plu
 
 /* ── Close Button (animated X) ─────────────────────────── */
 .dcms-menu-close-btn {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     border: none;
     background: #f1f5f9;
     border-radius: 50%;
@@ -400,7 +400,7 @@ $menuGroups = \App\Support\MobileNavigation::menuGroups(collect($bottomBar)->plu
 
 /* ── Label ─────────────────────────────────────────────── */
 .dcms-menu-item-label {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 500;
     color: #334155;
     text-align: center;

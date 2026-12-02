@@ -1,4 +1,7 @@
 {{-- PWA: manifest, ikon, warna tema, dan registrasi service worker --}}
+{{-- viewport-fit=cover: env(safe-area-inset-*) hanya terisi dengan ini. Meta viewport terakhir
+     yang menang, jadi ini menggantikan meta bawaan Filament. Tepi aman dipakai di mobile-bottom-bar. --}}
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="{{ url('/manifest.json') }}">
 <meta name="theme-color" content="#0B2545">
 <meta name="mobile-web-app-capable" content="yes">

@@ -45,7 +45,7 @@
     /* ── Mobile: smaller, more compact ── */
     @media (max-width: 1023.98px) {
         #dms-readiness-badge {
-            bottom: calc(48px + 0.75rem) !important;
+            bottom: calc(var(--dcms-mbb-total, 48px) + 0.75rem) !important;
             right: 0.75rem !important;
             height: 40px !important;
             gap: 0.4rem !important;
