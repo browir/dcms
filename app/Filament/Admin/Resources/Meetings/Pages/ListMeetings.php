@@ -63,23 +63,30 @@ class ListMeetings extends ListRecords
 
         return [
             'hari_ini' => Tab::make('Hari Ini')
+                ->icon('heroicon-o-sun')
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereDate('date_time', today())->where('status', '!=', 'cancelled'))
                 ->badge(fn () => $count(fn (Builder $q) => $q->whereDate('date_time', today())->where('status', '!=', 'cancelled')))
                 ->badgeColor('success'),
             'terjadwal' => Tab::make('Mendatang')
+                ->icon('heroicon-o-calendar-days')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'scheduled')->reorder('date_time')),
             'undangan' => Tab::make('Melibatkan Saya')
+                ->icon('heroicon-o-user-group')
                 ->modifyQueryUsing(fn (Builder $query) => $query->involving($userId)->where('status', 'scheduled')->reorder('date_time'))
                 ->badge(fn () => $count(fn (Builder $q) => $q->involving($userId)->where('status', 'scheduled'))),
             'perlu_notulen' => Tab::make('Perlu Notulen')
+                ->icon('heroicon-o-pencil-square')
                 ->modifyQueryUsing(fn (Builder $query) => $query->missingMinutes())
                 ->badge(fn () => $count(fn (Builder $q) => $q->missingMinutes()))
                 ->badgeColor('warning'),
             'berakhir' => Tab::make('Selesai')
+                ->icon('heroicon-o-check-circle')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'completed')),
             'batal' => Tab::make('Batal')
+                ->icon('heroicon-o-x-circle')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', 'cancelled')),
-            'semua' => Tab::make('Semua'),
+            'semua' => Tab::make('Semua')
+                ->icon('heroicon-o-squares-2x2'),
         ];
     }
 

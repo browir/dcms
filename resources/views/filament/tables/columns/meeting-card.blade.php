@@ -132,7 +132,8 @@
             background: #fafbfd;
         }
         /* Tombol aksi: pill berwarna lembut, terisi penuh saat hover.
-           Warna diambil dari --color-* milik Filament (info / warning / success / danger). */
+           Warna diambil dari --color-* milik Filament (info / warning / success / danger).
+           Warna "gray" tidak punya --color-*: fallback slate dipakai agar hover tidak jadi putih polos. */
         .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions :is(.fi-link, .fi-btn) {
             flex: 1 1 auto;
             display: inline-flex !important;
@@ -142,9 +143,9 @@
             height: 34px;
             padding: 0 14px !important;
             border-radius: 10px !important;
-            border: 1px solid var(--color-200) !important;
-            background: linear-gradient(180deg, #fff 0%, var(--color-50) 100%) !important;
-            color: var(--color-700) !important;
+            border: 1px solid var(--color-200, #e2e8f0) !important;
+            background: linear-gradient(180deg, #fff 0%, var(--color-50, #f8fafc) 100%) !important;
+            color: var(--color-700, #334155) !important;
             font-size: 12px !important;
             font-weight: 700 !important;
             white-space: nowrap;
@@ -163,11 +164,11 @@
             height: 15px !important;
         }
         .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions :is(.fi-link, .fi-btn):hover {
-            background: linear-gradient(180deg, var(--color-500) 0%, var(--color-600) 100%) !important;
-            border-color: var(--color-600) !important;
+            background: linear-gradient(180deg, var(--color-500, #64748b) 0%, var(--color-600, #475569) 100%) !important;
+            border-color: var(--color-600, #475569) !important;
             color: #fff !important;
             transform: translateY(-1px);
-            box-shadow: 0 6px 14px -4px var(--color-500) !important;
+            box-shadow: 0 6px 14px -4px var(--color-500, #64748b) !important;
         }
         .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions :is(.fi-link, .fi-btn):active {
             transform: translateY(0);
@@ -257,13 +258,62 @@
             box-shadow: 0 0 0 2px #86efac, 0 8px 24px rgba(22, 163, 74, .16) !important;
         }
 
+        /* ── Tombol "Lainnya" (⋯): kotak ringkas, tidak ikut melebar ── */
+        .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions .fi-dropdown { flex: 0 0 auto; }
+        .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions .mcard-more-btn,
+        .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions .fi-dropdown-trigger > .fi-icon-btn {
+            width: 34px; height: 34px; border-radius: 10px;
+            border: 1px solid #e2e8f0; background: #fff; color: #475569;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+            transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+        }
+        .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions .fi-dropdown-trigger > .fi-icon-btn:hover {
+            background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; transform: translateY(-1px);
+        }
+        html.dark .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions .fi-dropdown-trigger > .fi-icon-btn {
+            background: #152039; border-color: #26344d; color: #cbd5e1;
+        }
+        html.dark .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions .fi-dropdown-trigger > .fi-icon-btn:hover {
+            background: #1c2943; border-color: #3b82f6; color: #fff;
+        }
+        /* Footer: tombol tidak turun baris satu per satu */
+        .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions { flex-wrap: nowrap !important; }
+        .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions :is(.fi-link, .fi-btn) { min-width: 0; padding: 0 10px !important; }
+
+        /* ── Rapat hari ini: kotak tanggal menyala + titik berdenyut ── */
+        .mcard-date { position: relative; }
+        .mcard[data-today] .mcard-date { border-color: #93c5fd; box-shadow: 0 0 0 3px rgba(59, 130, 246, .15), 0 4px 12px rgba(37, 99, 235, .18); }
+        .mcard-today-dot {
+            position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 999px;
+            background: #fbbf24; box-shadow: 0 0 0 2px #1e40af; animation: mcard-pulse 1.4s ease-in-out infinite;
+        }
+        html.dark .mcard[data-today] .mcard-date { border-color: rgba(96, 165, 250, .6); box-shadow: 0 0 0 3px rgba(96, 165, 250, .18), 0 0 16px rgba(96, 165, 250, .25); }
+
+        /* ── Aksesibilitas: fokus keyboard terlihat jelas ── */
+        .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-record-content:focus-visible { outline: none; }
+        .fi-ta-content-grid .fi-ta-record:has(.mcard):has(.fi-ta-record-content:focus-visible) {
+            box-shadow: 0 0 0 3px #60a5fa, 0 8px 24px rgba(37, 99, 235, .18) !important;
+        }
+        /* Judul ikut berwarna saat kartu di-hover: sinyal bahwa kartu bisa diklik */
+        .mcard-title { transition: color .18s ease; }
+        .fi-ta-content-grid .fi-ta-record:has(.mcard):hover .mcard-title { color: #1d4ed8; }
+        html.dark .fi-ta-content-grid .fi-ta-record:has(.mcard):hover .mcard-title { color: #93c5fd !important; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .fi-ta-content-grid .fi-ta-record:has(.mcard),
+            .fi-ta-content-grid .fi-ta-record:has(.mcard):hover { transform: none !important; }
+            .mcard-today-dot, .mcard-rel[data-tone="live"] .mcard-rel-dot { animation: none; }
+        }
     </style>
 @endonce
 
-<div class="mcard" data-status="{{ $status }}" @if ($progress !== null) data-live @endif>
+<div class="mcard" data-status="{{ $status }}" @if ($progress !== null) data-live @endif @if ($start?->isToday() && $status !== 'cancelled') data-today @endif>
     {{-- Header: blok tanggal + judul + waktu --}}
     <div class="mcard-head">
         <div class="mcard-date">
+            @if ($start?->isToday() && $status !== 'cancelled')
+                <span class="mcard-today-dot" title="Hari ini"></span>
+            @endif
             <div class="mcard-date-dow">{{ $start?->translatedFormat('D') ?? '—' }}</div>
             <div class="mcard-date-day">{{ $start?->format('d') ?? '--' }}</div>
             <div class="mcard-date-mon">{{ $start?->translatedFormat('M Y') ?? '' }}</div>

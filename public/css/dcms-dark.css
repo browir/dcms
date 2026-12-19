@@ -629,9 +629,9 @@ html.dark .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions {
     background: hsl(220 45% 17%) !important;
 }
 html.dark .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions :is(.fi-link, .fi-btn) {
-    border: 1px solid color-mix(in srgb, var(--color-500) 40%, transparent) !important;
-    background: linear-gradient(180deg, #111a2e 0%, color-mix(in srgb, var(--color-500) 14%, transparent) 100%) !important;
-    color: var(--color-300) !important;
+    border: 1px solid color-mix(in srgb, var(--color-500, #64748b) 40%, transparent) !important;
+    background: linear-gradient(180deg, #111a2e 0%, color-mix(in srgb, var(--color-500, #64748b) 14%, transparent) 100%) !important;
+    color: var(--color-300, #cbd5e1) !important;
 }
 html.dark .mcard-date {
     background: #111a2e !important;
