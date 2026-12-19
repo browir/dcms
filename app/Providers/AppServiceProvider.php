@@ -39,6 +39,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // URL file disk "public" mengikuti host yang sedang dibuka, bukan APP_URL statis.
+        // Tanpa ini, akses lewat domain/HTTPS menghasilkan <img> ke http://IP:8000/storage/...
+        // yang salah alamat atau diblokir browser (mixed content) → gambar rusak.
+        if (! $this->app->runningInConsole()) {
+            config(['filesystems.disks.public.url' => rtrim(request()->getSchemeAndHttpHost().request()->getBaseUrl(), '/').'/storage']);
+        }
+
         // Standar semua tabel data: filter langsung terlihat & langsung diterapkan,
         // filter/urutan diingat selama sesi, dan pilihan jumlah baris yang wajar.
         Table::configureUsing(fn (Table $table) => $table

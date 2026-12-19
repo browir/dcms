@@ -49,7 +49,32 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
      */
     public function getFilamentAvatarUrl(): ?string
     {
-        return $this->avatar_url ? Storage::disk('public')->url($this->avatar_url) : null;
+        $path = $this->avatar_url;
+
+        if (blank($path)) {
+            return null;
+        }
+
+        // Sudah berupa URL penuh (mis. dari SSO) — pakai apa adanya
+        if (preg_match('#^(https?:)?//|^data:#i', $path)) {
+            return $path;
+        }
+
+        // File hilang → null, Filament menampilkan inisial (bukan ikon gambar rusak)
+        $disk = Storage::disk('public');
+        if (! $disk->exists($path)) {
+            return null;
+        }
+
+        $version = $disk->lastModified($path);
+
+        // public/storage sudah ter-symlink: sajikan statis lewat web server
+        if (is_file(public_path('storage/'.ltrim($path, '/')))) {
+            return asset('storage/'.ltrim($path, '/')).'?v='.$version;
+        }
+
+        // Belum ter-symlink: sajikan lewat route aplikasi
+        return route('user.avatar', ['user' => $this->getKey(), 'v' => $version]);
     }
 
     /**

@@ -64,6 +64,17 @@ Route::get('/kegiatan/{agenda}/surat/unduh', [AgendaNoticeController::class, 'si
     ->name('kegiatan.surat.signed');
 
 Route::middleware([Authenticate::class])->group(function () {
+    // Foto profil langsung dari disk "public" — cadangan bila public/storage belum di-symlink
+    // (php artisan storage:link). Dipakai otomatis oleh User::getFilamentAvatarUrl().
+    Route::get('/media/avatar/{user}', function (\App\Models\User $user) {
+        $path = $user->avatar_url;
+        abort_unless(filled($path) && \Illuminate\Support\Facades\Storage::disk('public')->exists($path), 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('public')->response($path, null, [
+            'Cache-Control' => 'private, max-age=604800',
+        ]);
+    })->whereNumber('user')->name('user.avatar');
+
     Route::get('/notulen/view/{id}', [NotulenController::class, 'view'])->name('notulen.view');
     Route::get('/kegiatan/{agenda}/surat', [AgendaNoticeController::class, 'show'])->name('kegiatan.surat');
     Route::get('/rapat/{meeting}/undangan', [MeetingPdfController::class, 'invitation'])->whereNumber('meeting')->name('rapat.undangan');
