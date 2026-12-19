@@ -45,15 +45,6 @@
             </svg>
         </div>
 
-        {{-- Notulen / clipboard checklist --}}
-        <div class="dcms-obj" style="--x:3%; --y:62%; --w:105px; --d:15s; --r:7deg; --depth:22;">
-            <svg viewBox="0 0 100 110" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <rect class="f" x="16" y="14" width="68" height="88" rx="10" />
-                <rect class="f" x="36" y="6" width="28" height="14" rx="5" />
-                <path class="a" d="M28 42l5 5 9-10M28 64l5 5 9-10" />
-                <path d="M52 42h20M52 64h20M28 86h44" />
-            </svg>
-        </div>
 
         {{-- Papan presentasi dengan grafik --}}
         <div class="dcms-obj" style="--x:91%; --y:52%; --w:140px; --d:14s; --r:-5deg; --depth:16;">
@@ -66,7 +57,7 @@
         </div>
 
         {{-- Dokumen bertanda tangan --}}
-        <div class="dcms-obj" style="--x:14%; --y:84%; --w:86px; --d:12s; --r:-10deg; --depth:30;">
+        <div class="dcms-obj" style="--x:5%; --y:66%; --w:90px; --d:12s; --r:-10deg; --depth:30;">
             <svg viewBox="0 0 90 110" fill="none" stroke-linecap="round" stroke-linejoin="round">
                 <path class="f" d="M14 8h44l20 20v70a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z" />
                 <path d="M58 8v20h20M22 42h40M22 54h40M22 66h26" />
@@ -74,56 +65,14 @@
             </svg>
         </div>
 
-        {{-- Gelembung diskusi --}}
-        <div class="dcms-obj" style="--x:82%; --y:84%; --w:110px; --d:10s; --r:6deg; --depth:24;">
-            <svg viewBox="0 0 120 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <path class="f" d="M10 18a10 10 0 0 1 10-10h50a10 10 0 0 1 10 10v28a10 10 0 0 1-10 10H36l-14 12V56h-2a10 10 0 0 1-10-10z" />
-                <circle cx="32" cy="32" r="3" class="dot" /><circle cx="45" cy="32" r="3" class="dot" /><circle cx="58" cy="32" r="3" class="dot" />
-                <path class="f af2" d="M54 50h46a10 10 0 0 1 10 10v18a10 10 0 0 1-10 10h-2v10l-12-10H54a10 10 0 0 1-10-10V60" />
-                <path class="a" d="M60 68h34M60 76h22" />
-            </svg>
-        </div>
 
-        {{-- Jam (durasi rapat) --}}
-        <div class="dcms-obj dcms-obj-sm" style="--x:24%; --y:8%; --w:64px; --d:9s; --r:0deg; --depth:34;">
-            <svg viewBox="0 0 80 80" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <circle class="f" cx="40" cy="40" r="30" />
-                <path class="a dcms-clock-hand" d="M40 40V22" />
-                <path d="M40 40l12 8" />
-            </svg>
-        </div>
 
-        {{-- Amplop surat --}}
-        <div class="dcms-obj dcms-obj-sm" style="--x:74%; --y:6%; --w:78px; --d:12s; --r:-8deg; --depth:28;">
-            <svg viewBox="0 0 100 76" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <rect class="f" x="8" y="8" width="84" height="60" rx="9" />
-                <path d="M10 14l40 30 40-30" />
-                <circle class="a af" cx="84" cy="12" r="8" />
-            </svg>
-        </div>
 
-        {{-- Map dokumen --}}
-        <div class="dcms-obj dcms-obj-sm" style="--x:93%; --y:33%; --w:70px; --d:16s; --r:10deg; --depth:20;">
-            <svg viewBox="0 0 100 84" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <path class="f" d="M8 16a6 6 0 0 1 6-6h24l10 10h38a6 6 0 0 1 6 6v46a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" />
-                <path class="a" d="M8 32h84" />
-            </svg>
-        </div>
 
-        {{-- Pena --}}
-        <div class="dcms-obj dcms-obj-sm" style="--x:6%; --y:42%; --w:56px; --d:11s; --r:-30deg; --depth:32;">
-            <svg viewBox="0 0 60 90" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <path class="f" d="M22 8h16v58l-8 16-8-16z" />
-                <path class="a" d="M22 20h16M22 66h16" />
-            </svg>
-        </div>
 
         {{-- Kilau kecil --}}
         <span class="dcms-spark" style="--x:18%; --y:30%; --d:4s;"></span>
         <span class="dcms-spark" style="--x:86%; --y:26%; --d:5.5s;"></span>
-        <span class="dcms-spark" style="--x:10%; --y:76%; --d:6s;"></span>
-        <span class="dcms-spark" style="--x:95%; --y:72%; --d:4.6s;"></span>
-        <span class="dcms-spark" style="--x:66%; --y:93%; --d:5s;"></span>
     </div>
 </div>
 
