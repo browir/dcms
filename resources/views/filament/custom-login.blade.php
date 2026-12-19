@@ -1,4 +1,4 @@
-<div class="dcms-login-screen fixed inset-0 min-h-screen flex items-center justify-center font-sans overflow-y-auto p-4 md:p-10 transition-colors duration-300"
+<div class="dcms-login-screen fixed inset-0 flex flex-col font-sans overflow-y-auto overflow-x-hidden px-4 pt-16 pb-6 sm:p-6 md:p-10 transition-colors duration-300"
     x-data="{ showTutorial: false, showSsoGuide: false }">
 
     <script>
@@ -48,13 +48,14 @@
     </div>
 
     {{-- Container Utama --}}
-    <div class="relative w-full max-w-[440px] flex flex-col items-center animate-fade-in mx-auto z-10">
-        
+    {{-- my-auto: tengah vertikal saat muat, tapi bisa di-scroll (tidak terpotong) saat konten lebih tinggi dari layar --}}
+    <div class="relative w-full max-w-[440px] flex flex-col items-center animate-fade-in mx-auto my-auto z-10">
+
         {{-- Section Branding --}}
-        <div class="w-full text-center mb-8">
-            <div class="dcms-logo-wrapper inline-flex items-center justify-center p-3 rounded-2xl transition-all">
+        <div class="w-full text-center mb-5 sm:mb-8">
+            <div class="dcms-logo-wrapper inline-flex items-center justify-center p-2 sm:p-3 rounded-2xl transition-all max-w-full">
                 <img src="{{ \App\Support\Branding::logoUrl() }}" alt="Logo DCMS"
-                    class="h-28 md:h-32 w-auto object-contain">
+                    class="h-20 sm:h-28 md:h-32 w-auto max-w-full object-contain">
             </div>
 
             <p class="dcms-brand-sub text-sm leading-relaxed max-w-sm mx-auto font-medium mt-3">
@@ -63,7 +64,7 @@
         </div>
 
         {{-- Card Utama --}}
-        <div class="dcms-login-card w-full rounded-xl shadow-[0_15px_60px_-10px_rgba(0,0,0,0.08)] p-10 md:p-12 mb-8 z-10 relative transition-all duration-300">
+        <div class="dcms-login-card w-full rounded-xl shadow-[0_15px_60px_-10px_rgba(0,0,0,0.08)] p-6 sm:p-10 md:p-12 mb-6 sm:mb-8 z-10 relative transition-all duration-300">
 
             @if ($ssoError = $this->ssoError())
                 <div role="alert" class="dcms-sso-alert mb-5">{{ $ssoError }}</div>
@@ -88,7 +89,7 @@
 
                 <div style="padding-top: 1rem;">
                     <button type="submit"
-                        class="w-full py-4 bg-[#2563eb] text-white rounded-lg font-bold text-base transition-colors duration-200 hover:bg-[#1d4ed8] active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-blue-200 tracking-wide uppercase">
+                        class="w-full py-3.5 sm:py-4 bg-[#2563eb] text-white rounded-lg font-bold text-base transition-colors duration-200 hover:bg-[#1d4ed8] active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-blue-200 tracking-wide uppercase">
                         Masuk
                     </button>
                 </div>
@@ -658,6 +659,27 @@
 
         body {
             margin: 0;
+        }
+
+        /* ── Mobile: hindari konten terpotong / melebar ── */
+        .dcms-login-screen {
+            -webkit-overflow-scrolling: touch;
+            padding-top: max(4rem, calc(env(safe-area-inset-top) + 3.5rem));
+            padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+        }
+        @media (min-width: 640px) {
+            .dcms-login-screen { padding-top: max(1.5rem, env(safe-area-inset-top)); }
+        }
+        @media (min-width: 768px) {
+            .dcms-login-screen { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+        }
+        .dcms-login-card { min-width: 0; max-width: 100%; }
+        .fi-form-override, .fi-form-override * { min-width: 0; }
+        .fi-form-override .fi-input-wrp { width: 100% !important; max-width: 100% !important; }
+        @media (max-width: 639px) {
+            /* font-size >= 16px mencegah auto-zoom iOS saat fokus input */
+            .fi-form-override .fi-input { font-size: 16px !important; padding: 0.65rem 0.75rem !important; }
+            .dcms-login-divider { margin-top: 1.5rem; padding-top: 1.25rem; }
         }
 
         [x-cloak] {
