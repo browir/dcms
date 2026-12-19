@@ -83,6 +83,10 @@ class AdminPanelProvider extends PanelProvider
                 fn (): string => view('filament.page-transition')->render()
             )
             ->renderHook(
+                'panels::head.end',
+                fn (): string => view('filament.page-header')->render()
+            )
+            ->renderHook(
                 'panels::body.start',
                 fn (): string => Blade::render('filament.loading-screen')
             )
