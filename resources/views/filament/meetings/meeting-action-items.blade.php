@@ -83,7 +83,7 @@
                                     @php $pic = $pics->get($picId); @endphp
                                     @if ($pic)
                                         <span class="mvd-pic" title="{{ $pic->name }}{{ $pic->company?->name ? ' — '.$pic->company->name : '' }}">
-                                            <span class="mvd-avatar mvd-avatar-sm" style="background:{{ $palette[crc32($pic->name) % count($palette)] }};">{{ $initials($pic->name) }}</span>
+                                            <span class="mvd-avatar mvd-avatar-sm" style="background:{{ $palette[crc32($pic->name) % count($palette)] }};">@if ($__av = $pic->getFilamentAvatarUrl())<img src="{{ $__av }}" alt="" loading="lazy" onerror="this.remove()">@endif{{ $initials($pic->name) }}</span>
                                             <span style="display:flex;flex-direction:column;min-width:0;line-height:1.2;">
                                                 <span class="mvd-pic-name">{{ $pic->name }}</span>
                                                 @if ($pic->company?->name)

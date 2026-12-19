@@ -63,7 +63,7 @@
         @foreach ($participants as $i => $user)
             @php $att = $presence[$user->pivot?->presence] ?? $attendance[$user->pivot?->attendance] ?? null; @endphp
             <div class="mvd-person" @if ($i >= $limit) x-show="all" x-cloak @endif>
-                <span class="mvd-avatar" style="background:{{ $palette[crc32($user->name) % count($palette)] }};">{{ $initials($user->name) }}</span>
+                <span class="mvd-avatar" style="background:{{ $palette[crc32($user->name) % count($palette)] }};">@if ($__av = $user->getFilamentAvatarUrl())<img src="{{ $__av }}" alt="" loading="lazy" onerror="this.remove()">@endif{{ $initials($user->name) }}</span>
                 <div style="flex:1;min-width:0;">
                     <div class="mvd-person-name">{{ $user->name }}</div>
                     @if ($user->company?->name)

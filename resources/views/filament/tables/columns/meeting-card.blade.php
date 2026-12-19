@@ -227,6 +227,8 @@
             font-size: 10px; font-weight: 800; color: #fff; text-transform: uppercase;
         }
         .mcard-avatar:first-child { margin-left: 0; }
+        .mcard-avatar { position: relative; overflow: hidden; }
+        .mcard-avatar > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
         .mcard-avatar-more { background: #e2e8f0; color: #475569; }
 
         .mcard-chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -369,7 +371,7 @@
                 <div class="mcard-avatars">
                     @foreach ($participants->take(4) as $participant)
                         <span class="mcard-avatar" style="background:{{ $avatarPalette[$participant->id % count($avatarPalette)] }};" title="{{ $participant->name }}">
-                            {{ \Illuminate\Support\Str::of($participant->name)->explode(' ')->filter()->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->implode('') }}
+                            @if ($__av = $participant->getFilamentAvatarUrl())<img src="{{ $__av }}" alt="" loading="lazy" onerror="this.remove()">@endif{{ \Illuminate\Support\Str::of($participant->name)->explode(' ')->filter()->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->implode('') }}
                         </span>
                     @endforeach
                     @if ($participantCount > 4)

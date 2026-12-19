@@ -26,6 +26,9 @@
         width: 2rem; height: 2rem; min-width: 2rem; border-radius: 999px; display: inline-flex;
         align-items: center; justify-content: center; font-size: .7rem; font-weight: 700; color: #fff; letter-spacing: .02em;
     }
+    /* Foto profil menutupi inisial; bila gagal dimuat, <img> dihapus dan inisial terlihat lagi */
+    .mvd-avatar { position: relative; overflow: hidden; }
+    .mvd-avatar > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
     .mvd-avatar-sm { width: 1.5rem; height: 1.5rem; min-width: 1.5rem; font-size: .6rem; }
 
     .mvd-tag {

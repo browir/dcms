@@ -28,7 +28,7 @@ class MeetingsTable
             ->modifyQueryUsing(fn (Builder $query) => $query->with([
                 'creator:id,name',
                 'notulis:id,name',
-                'participants' => fn ($q) => $q->select('users.id', 'users.name'),
+                'participants' => fn ($q) => $q->select('users.id', 'users.name', 'users.avatar_url'),
             ]))
             ->columns([
                 // Satu kolom kartu (desktop & mobile) dalam grid

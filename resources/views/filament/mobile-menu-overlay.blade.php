@@ -33,7 +33,7 @@ $menuGroups = \App\Support\MobileNavigation::menuGroups(collect($bottomBar)->plu
 
         {{-- User Profile Header --}}
         <div class="dcms-menu-header">
-            <div class="dcms-menu-avatar">{{ $initials }}</div>
+            <div class="dcms-menu-avatar">@if ($__av = $user?->getFilamentAvatarUrl())<img src="{{ $__av }}" alt="" onerror="this.remove()">@endif{{ $initials }}</div>
             <div class="dcms-menu-user-info">
                 <div class="dcms-menu-user-name">{{ $user?->name ?? 'Pengguna' }}</div>
                 <div class="dcms-menu-user-email">{{ $user?->email ?? '' }}</div>
@@ -249,7 +249,10 @@ $menuGroups = \App\Support\MobileNavigation::menuGroups(collect($bottomBar)->plu
     flex-shrink: 0;
     letter-spacing: 0.5px;
     box-shadow: 0 4px 12px rgba(59,130,246,0.35);
+    position: relative;
+    overflow: hidden;
 }
+.dcms-menu-avatar > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 .dcms-menu-user-info { flex: 1; min-width: 0; }
 
