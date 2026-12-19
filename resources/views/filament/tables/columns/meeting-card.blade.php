@@ -84,6 +84,10 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            /* Filament memberi padding-block 16px + row-gap 12px: garis aksen jadi turun
+               dari tepi kartu dan ada ruang kosong di bawah tombol aksi */
+            padding-block: 0 !important;
+            row-gap: 0 !important;
         }
         /* Seluruh area kartu = link ke detail rapat */
         .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-record-content-ctn > div:first-child {
@@ -106,7 +110,15 @@
             top: 18px;
             right: 16px;
             z-index: 5;
-            margin: 0;
+            margin: 0 !important;
+            width: 18px;
+            height: 18px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        html.dark .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-record-checkbox:not(:checked) {
+            background-color: rgba(255, 255, 255, .04);
+            --tw-ring-color: rgba(148, 163, 184, .45);
         }
         /* Footer aksi */
         .fi-ta-content-grid .fi-ta-record:has(.mcard) .fi-ta-actions {
