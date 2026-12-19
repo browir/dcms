@@ -58,6 +58,7 @@ class EditProfile extends BaseEditProfile
                                 ->circleCropper()
                                 ->disk('public')
                                 ->directory('avatars')
+                                ->getUploadedFileUsing(fn ($component, string $file, $storedFileNames, $record) => \App\Models\User::avatarUploadedFile($component, $file, $storedFileNames, $record))
                                 ->visibility('public')
                                 ->maxSize(2048)
                                 ->helperText('JPG/PNG/WEBP · maks. 2 MB')

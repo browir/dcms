@@ -24,6 +24,7 @@ class UserForm
                 ->circleCropper()
                 ->disk('public')
                 ->directory('avatars')
+                ->getUploadedFileUsing(fn ($component, string $file, $storedFileNames, $record) => \App\Models\User::avatarUploadedFile($component, $file, $storedFileNames, $record))
                 ->visibility('public')
                 ->maxSize(2048),
             TextInput::make('name')->required(),

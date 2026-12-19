@@ -78,6 +78,28 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
     }
 
     /**
+     * Data file foto profil untuk komponen FileUpload (FilePond) di form Profil & User.
+     * Bawaan Filament memakai Storage::url() → /storage/avatars/... yang 404 bila
+     * public/storage belum di-symlink; FilePond lalu gagal memuat dan foto tak bisa diganti.
+     * URL-nya diganti dengan URL yang sama seperti avatar di topbar.
+     */
+    public static function avatarUploadedFile(\Filament\Forms\Components\BaseFileUpload $component, string $file, string|array|null $storedFileNames, mixed $record = null): ?array
+    {
+        $data = $component->getUploadedFile($file, $storedFileNames);
+
+        if ($data === null || is_file(public_path('storage/'.ltrim($file, '/')))) {
+            return $data;
+        }
+
+        $owner = $record instanceof self ? $record : auth()->user();
+        if ($owner instanceof self && $owner->avatar_url === $file && ($url = $owner->getFilamentAvatarUrl())) {
+            $data['url'] = $url;
+        }
+
+        return $data;
+    }
+
+    /**
      * Nomor tujuan untuk channel notifikasi WhatsApp via n8n.
      * Laravel memanggil routeNotificationFor{Channel}() secara otomatis.
      */
