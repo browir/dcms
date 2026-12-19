@@ -67,6 +67,17 @@ class DocumentFormNumberingTest extends TestCase
         $this->actingAs($user);
     }
 
+    public function test_pratinjau_nomor_ikut_berubah_saat_kategori_dipilih(): void
+    {
+        Livewire::test(ListLetterNumbers::class)
+            ->mountAction('create')
+            ->assertSet('mountedActions.0.data.nomor_preview', '001/?.2/SGG/X/2026')
+            ->fillForm(['category_id' => $this->category->id])
+            ->assertSet('mountedActions.0.data.nomor_preview', '001/SOP.2/SGG/X/2026')
+            ->fillForm(['tanggal_surat' => '2026-12-05'])
+            ->assertSet('mountedActions.0.data.nomor_preview', '001/SOP.2/SGG/XII/2026');
+    }
+
     public function test_ambil_nomor_lalu_isi_dokumen_ke_nomor_itu(): void
     {
         // 1) Ambil nomor surat di halaman Nomor Surat.

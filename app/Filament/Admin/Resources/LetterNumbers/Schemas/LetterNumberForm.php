@@ -16,8 +16,8 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -56,10 +56,14 @@ class LetterNumberForm
                 ->visible($canManual),
 
             // ── Pratinjau nomor otomatis ────────────────────────────────────────
-            Text::make(fn (Get $get): HtmlString => new HtmlString(
-                '<span style="font-size:.75rem;color:#64748b">Nomor yang akan terbit</span><br>'
-                .'<code style="font-size:1rem;font-weight:700;letter-spacing:.02em">'.e(self::preview($get)).'</code>'
-            ))
+            // Disimpan sebagai state (bukan Text statis) supaya ikut berubah di browser setiap
+            // kategori/unit/tanggal diganti; nilainya tidak ikut disimpan (dehydrated false).
+            TextInput::make('nomor_preview')
+                ->label('Nomor yang akan terbit')
+                ->disabled()
+                ->dehydrated(false)
+                ->extraInputAttributes(['style' => 'font-family:ui-monospace,monospace;font-weight:700;letter-spacing:.02em'])
+                ->afterStateHydrated(fn (Get $get, Set $set) => self::refreshPreview($get, $set))
                 ->visible(fn (Get $get): bool => ($get('numbering_type') ?? LetterNumber::NUMBERING_AUTO) === LetterNumber::NUMBERING_AUTO),
 
             // ── Input nomor manual ──────────────────────────────────────────────
@@ -94,7 +98,8 @@ class LetterNumberForm
                         ->searchable()
                         ->native(false)
                         ->required()
-                        ->live(),
+                        ->live()
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::refreshPreview($get, $set)),
 
                     Select::make('unit_id')
                         ->label('Unit')
@@ -111,7 +116,8 @@ class LetterNumberForm
                         ->searchable()
                         ->native(false)
                         ->required()
-                        ->live(),
+                        ->live()
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::refreshPreview($get, $set)),
 
                     DatePicker::make('tanggal_surat')
                         ->label('Tanggal Dokumen')
@@ -120,7 +126,8 @@ class LetterNumberForm
                         ->displayFormat('d M Y')
                         ->default(fn () => today())
                         ->required()
-                        ->live(),
+                        ->live()
+                        ->afterStateUpdated(fn (Get $get, Set $set) => self::refreshPreview($get, $set)),
 
                     TextInput::make('judul_surat')
                         ->label('Judul')
@@ -195,6 +202,11 @@ class LetterNumberForm
             $data['deskripsi'] ?? null,
             $user,
         );
+    }
+
+    private static function refreshPreview(Get $get, Set $set): void
+    {
+        $set('nomor_preview', self::preview($get));
     }
 
     private static function preview(Get $get): string

@@ -158,14 +158,11 @@ class EditMeeting extends EditRecord
     {
         // Logo khusus header PDF notulensi — sengaja terpisah dari logo aplikasi
         // yang dapat diganti lewat menu Pengaturan Aplikasi.
-        $logoBase64 = '';
-        $logoPath = \App\Support\Branding::pdfLogoPath();
-        if (is_file($logoPath)) {
-            try {
-                $logoBase64 = 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoPath));
-            } catch (\Throwable $e) {
-                $logoBase64 = '';
-            }
+        // Diperkecil (lebar maks 600 px) supaya dompdf tidak kehabisan memori.
+        try {
+            $logoBase64 = \App\Support\Branding::pdfLogoDataUri(600) ?? '';
+        } catch (\Throwable $e) {
+            $logoBase64 = '';
         }
 
         $formTitle = $record->title ?? '-';

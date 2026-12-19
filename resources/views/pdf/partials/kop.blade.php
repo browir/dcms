@@ -3,8 +3,8 @@
     CSS kelas .kop / .kop-logo / .kop-nama / .kop-unit didefinisikan di view pemanggil.
 --}}
 @php
-    $kopLogoPath = \App\Support\Branding::pdfLogoPath();
-    $kopLogo = is_file($kopLogoPath) ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($kopLogoPath)) : null;
+    // Versi kecil logo: logo asli ribuan piksel membuat dompdf kehabisan memori.
+    $kopLogo = \App\Support\Branding::pdfLogoDataUri();
 @endphp
 <table class="kop">
     <tr>

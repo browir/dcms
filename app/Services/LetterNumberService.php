@@ -8,6 +8,7 @@ use App\Models\DocumentCategory;
 use App\Models\LetterNumber;
 use App\Models\Unit;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -100,6 +101,35 @@ class LetterNumberService
         };
         $category ??= DocumentCategory::forCode($jenis, $company->id);
 
+        // Banyak user bisa mengambil nomor bersamaan. Counter dikunci (lockForUpdate) di dalam
+        // transaksi, jadi nomor otomatis tidak pernah kembar. Pengaman tambahan:
+        //  - deadlock (SQLSTATE 40001) → transaksi diulang otomatis hingga 5x;
+        //  - nomor yang sama baru saja diterbitkan manual oleh user lain (index unique `nomor`
+        //    menolak) → transaksi dibatalkan, counter ikut rollback, lalu diulang sehingga
+        //    generate() melewati nomor yang sudah terpakai itu.
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return $this->issueOnce($unit, $jenis, $category, $tanggal, $judul, $perihal, $deskripsi, $by, $department, $company);
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt >= 3) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    private function issueOnce(
+        Unit $unit,
+        JenisSurat $jenis,
+        ?DocumentCategory $category,
+        Carbon $tanggal,
+        string $judul,
+        ?string $perihal,
+        ?string $deskripsi,
+        ?User $by,
+        mixed $department,
+        Company $company,
+    ): LetterNumber {
         return DB::transaction(function () use ($unit, $jenis, $category, $tanggal, $judul, $perihal, $deskripsi, $by, $department, $company) {
             ['number' => $number, 'sequence' => $sequence] = $this->generate($company, $jenis, $unit, $tanggal);
 
@@ -117,7 +147,7 @@ class LetterNumberService
                 'deskripsi' => $deskripsi,
                 'created_by' => $by?->id,
             ]);
-        });
+        }, 5); // retry otomatis saat deadlock
     }
 
     /** Pratinjau nomor berikutnya tanpa memakai counter (untuk form). */

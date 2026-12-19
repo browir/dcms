@@ -8,6 +8,7 @@ use App\Models\LetterNumber;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -180,6 +181,31 @@ class LetterNumberManualService
         };
         $category ??= DocumentCategory::forCode($jenisResolved, $company->id);
 
+        // Dua user bisa mengirim nomor manual yang sama di detik yang sama: cek di bawah bisa
+        // sama-sama lolos, tapi index unique `nomor` menolak yang kedua. Tampilkan sebagai
+        // pesan validasi, bukan error 500.
+        try {
+            return self::insertManual($unit, $jenisResolved, $category, $tanggal, $nomor, $judul, $perihal, $deskripsi, $by, $department, $company);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'nomor_manual' => "Nomor dokumen '{$nomor}' sudah digunakan. Gunakan nomor yang berbeda.",
+            ]);
+        }
+    }
+
+    private static function insertManual(
+        Unit $unit,
+        mixed $jenisResolved,
+        ?DocumentCategory $category,
+        Carbon $tanggal,
+        string $nomor,
+        string $judul,
+        ?string $perihal,
+        ?string $deskripsi,
+        ?User $by,
+        mixed $department,
+        mixed $company,
+    ): LetterNumber {
         return DB::transaction(function () use ($unit, $jenisResolved, $category, $tanggal, $nomor, $judul, $perihal, $deskripsi, $by, $department, $company) {
             // Re-validasi keunikan di dalam transaksi dengan lock untuk mencegah race condition.
             $exists = LetterNumber::query()
