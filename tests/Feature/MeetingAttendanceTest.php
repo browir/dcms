@@ -144,6 +144,27 @@ class MeetingAttendanceTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
     }
 
+    public function test_hanya_rsu_banjarbaru_memakai_kop_rsu(): void
+    {
+        $this->assertTrue($this->company->usesRsuLetterhead());
+        $this->assertFalse((new Company(['name' => 'RSU Syifa Medika Barabai']))->usesRsuLetterhead());
+        $this->assertFalse((new Company(['name' => 'PT Syifa Global Group']))->usesRsuLetterhead());
+    }
+
+    public function test_pdf_rapat_perusahaan_non_rsu_tetap_bisa_diunduh(): void
+    {
+        $this->company->update(['name' => 'PT Syifa Global Group']);
+        $this->actingAs($this->peserta);
+
+        $this->get(route('rapat.undangan', $this->meeting->id))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->get(route('rapat.absensi', $this->meeting->id))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
     public function test_pdf_rapat_ditolak_untuk_user_di_luar_rapat(): void
     {
         $otherCompany = Company::create(['name' => 'PT Lain', 'code' => 'LAIN', 'kode_surat' => 'LAIN']);

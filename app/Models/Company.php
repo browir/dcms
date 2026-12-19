@@ -24,6 +24,15 @@ class Company extends Model implements Auditable
         return max(1, (int) ($this->nomor_digit ?: 3));
     }
 
+    /**
+     * Perusahaan yang punya kop surat resmi sendiri (public/images/kop-rsusm.*):
+     * RSU Syifa Medika Banjarbaru. RSU Syifa Medika Barabai tidak termasuk.
+     */
+    public function usesRsuLetterhead(): bool
+    {
+        return str_contains(mb_strtolower((string) $this->name), 'syifa medika banjarbaru');
+    }
+
     /** Format nomor urut sesuai digit perusahaan (mis. 1 → 001 atau 0001). */
     public function padNomor(int $urut): string
     {

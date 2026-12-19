@@ -110,6 +110,75 @@
             .fi-topbar-nav-groups .dcms-label-outer {
                 max-width: none !important;
             }
+
+            /* Satu baris rapi: logo kiri, ikon utilitas kanan dengan jarak seragam.
+               Selector .fi-topbar-ctn dipakai agar menang atas aturan mobile di theme-modern. */
+            .fi-topbar-ctn .fi-topbar {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                gap: 12px !important;
+                padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px)) !important;
+            }
+            .fi-topbar-ctn .fi-topbar-start {
+                flex: 1 1 auto !important;
+                min-width: 0 !important;
+                display: flex !important;
+                align-items: center !important;
+                margin: 0 !important;
+            }
+            .fi-topbar-ctn .fi-topbar-start > a {
+                display: flex;
+                align-items: center;
+                min-width: 0;
+                max-width: 100%;
+            }
+            .fi-topbar-ctn .fi-topbar-start .fi-logo {
+                margin-inline-start: 0 !important;
+                max-height: 2rem !important;
+                max-width: 100% !important;
+                width: auto !important;
+                object-fit: contain;
+            }
+            .fi-topbar-ctn .fi-topbar-end {
+                flex: 0 0 auto !important;
+                display: flex !important;
+                align-items: center !important;
+                gap: 6px !important;
+                padding-inline: 0 !important;
+                margin-inline-start: auto !important;
+            }
+            /* Hapus margin bawaan tiap ikon; jarak diatur oleh gap di atas */
+            .fi-topbar-ctn .fi-topbar-end > *,
+            .fi-topbar-ctn .fi-topbar-end .fi-topbar-item,
+            .fi-topbar-ctn .fi-topbar-end .dcms-theme-toggle,
+            .fi-topbar-ctn .fi-topbar-end .nb-wrap {
+                margin: 0 !important;
+                flex-shrink: 0 !important;
+            }
+            /* Ukuran tombol ikon seragam (target sentuh 38px) */
+            .fi-topbar-ctn .fi-topbar-end .dcms-theme-toggle-btn,
+            .fi-topbar-ctn .fi-topbar-end .fi-topbar-item > a,
+            .fi-topbar-ctn .fi-topbar-end .nb-btn {
+                width: 38px !important;
+                height: 38px !important;
+            }
+            .fi-topbar-ctn .fi-topbar-end .fi-user-menu-trigger,
+            .fi-topbar-ctn .fi-topbar-end .fi-user-menu > button {
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .fi-topbar-ctn .fi-topbar-end .fi-user-avatar {
+                width: 34px !important;
+                height: 34px !important;
+            }
+        }
+
+        /* Layar sangat sempit (≤ 360px): rapatkan sedikit agar tetap satu baris */
+        @media (max-width: 360px) {
+            .fi-topbar-ctn .fi-topbar { gap: 8px !important; padding-inline: 12px 8px !important; }
+            .fi-topbar-ctn .fi-topbar-end { gap: 2px !important; }
+            .fi-topbar-ctn .fi-topbar-start .fi-logo { max-height: 1.75rem !important; }
         }
     </style>
 
