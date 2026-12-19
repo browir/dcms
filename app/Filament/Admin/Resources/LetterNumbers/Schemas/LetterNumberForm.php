@@ -14,6 +14,7 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
@@ -141,6 +142,11 @@ class LetterNumberForm
                     Textarea::make('deskripsi')
                         ->label('Deskripsi')
                         ->rows(2),
+
+                    Toggle::make('is_external')
+                        ->label('Surat dibuat di luar sistem')
+                        ->helperText('Aktifkan bila surat diketik di luar DCMS (mis. Word) dan hanya butuh nomor. Nomor tidak akan masuk daftar "Belum diisi".')
+                        ->default(false),
                 ]),
         ];
     }
@@ -180,7 +186,7 @@ class LetterNumberForm
                 );
             }
 
-            return LetterNumberManualService::issue(
+            $letter = LetterNumberManualService::issue(
                 unit: $unit,
                 jenis: $category,
                 tanggal: $tanggal,
@@ -190,18 +196,25 @@ class LetterNumberForm
                 deskripsi: $data['deskripsi'] ?? null,
                 by: $user,
             );
+        } else {
+            // Mode otomatis — perilaku identik dengan sebelum fitur ini ditambahkan.
+            $letter = app(LetterNumberService::class)->issue(
+                $unit,
+                $category,
+                $tanggal,
+                $data['judul_surat'],
+                $data['perihal'] ?? null,
+                $data['deskripsi'] ?? null,
+                $user,
+            );
         }
 
-        // Mode otomatis — perilaku identik dengan sebelum fitur ini ditambahkan.
-        return app(LetterNumberService::class)->issue(
-            $unit,
-            $category,
-            $tanggal,
-            $data['judul_surat'],
-            $data['perihal'] ?? null,
-            $data['deskripsi'] ?? null,
-            $user,
-        );
+        // Surat dibuat di luar sistem: hanya butuh nomor, tidak perlu diisi dokumen resmi.
+        if (! empty($data['is_external'])) {
+            $letter->forceFill(['is_external' => true])->save();
+        }
+
+        return $letter;
     }
 
     private static function refreshPreview(Get $get, Set $set): void

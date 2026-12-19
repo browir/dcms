@@ -119,13 +119,15 @@ class LetterNumberResource extends Resource
                     ->state(fn (LetterNumber $record): string => match (true) {
                         $record->document !== null => 'Sudah diisi',
                         $record->agenda !== null => 'Surat kegiatan',
+                        $record->is_external => 'Di luar sistem',
                         default => 'Belum diisi',
                     })
                     ->badge()
-                    ->color(fn (string $state): string => $state === 'Belum diisi' ? 'warning' : 'success')
+                    ->color(fn (string $state): string => match ($state) { 'Belum diisi' => 'warning', 'Di luar sistem' => 'info', default => 'success' })
                     ->icon(fn (string $state): string => match ($state) {
                         'Sudah diisi' => 'heroicon-m-check-circle',
                         'Surat kegiatan' => 'heroicon-m-megaphone',
+                        'Di luar sistem' => 'heroicon-m-paper-airplane',
                         default => 'heroicon-m-clock',
                     }),
             ])
@@ -168,7 +170,7 @@ class LetterNumberResource extends Resource
                         ->label('Isi Dokumen')
                         ->icon('heroicon-m-document-plus')
                         ->color('primary')
-                        ->visible(fn (LetterNumber $record): bool => ! $record->document && ! $record->agenda && (auth()->user()?->can('create', Document::class) ?? false))
+                        ->visible(fn (LetterNumber $record): bool => ! $record->document && ! $record->agenda && ! $record->is_external && (auth()->user()?->can('create', Document::class) ?? false))
                         ->url(fn (LetterNumber $record): string => DocumentResource::getUrl('create', ['nomor_surat' => $record->id])),
                     Action::make('lihatDokumen')
                         ->label('Lihat Dokumen')

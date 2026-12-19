@@ -12,7 +12,7 @@ use Spatie\Permission\PermissionRegistrar;
  * ulang dan tidak menimpa pengaturan yang dibuat admin di Peran & Hak Akses.
  *
  * - pegawai  : role default karyawan (SSO). Cakupan data tetap dibatasi scope access() di model.
- * - kepala_unit : pegawai + ambil nomor dokumen & buat surat keluar (tanpa ubah surat terbit).
+ * - kepala_unit : pegawai + ambil nomor dokumen/surat keluar (tanpa ubah nomor/surat terbit).
  * - kabid    : pegawai + review/ACC dokumen tingkat Kabid + kirim pengingat.
  * - direktur : kabid + ACC dokumen tingkat Direktur.
  * - super_admin : semua izin (config Shield define_via_gate=false, jadi harus eksplisit).
@@ -56,9 +56,9 @@ class RoleAccess
     ];
 
     /**
-     * Kepala Unit/Ruangan: pegawai + akses register nomor dokumen (ambil nomor) dan
-     * buat surat keluar (penomoran otomatis). Sengaja TIDAK diberi Update:SuratKeluar,
-     * CreateManual:*, edit_letter_perihal maupun Delete:*, jadi surat/nomor yang sudah
+     * Kepala Unit/Ruangan: pegawai + akses register Nomor Dokumen (ambil nomor untuk dokumen
+     * maupun surat keluar, termasuk surat yang dibuat di luar sistem). Sengaja TIDAK diberi
+     * CreateManual:*, edit_letter_perihal maupun Delete:*, jadi nomor/surat yang sudah
      * terbit tidak bisa diubah.
      */
     public const KEPALA_UNIT = [
@@ -66,8 +66,6 @@ class RoleAccess
         'ViewAny:LetterNumber',
         'View:LetterNumber',
         'Create:LetterNumber',
-        'ViewAny:SuratKeluar',
-        'Create:SuratKeluar',
     ];
 
     public const KABID = [

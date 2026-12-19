@@ -49,9 +49,19 @@ class SuratKeluarResource extends Resource
      * Hanya user dengan permission ViewAny:SuratKeluar yang dapat mengakses.
      * Untuk memberikan ke role lain, gunakan /admin/shield/roles.
      */
+    /**
+     * Menu ini sudah tidak dipakai: semua nomor surat (termasuk surat yang dibuat di luar
+     * sistem) diambil lewat register Dokumen › Nomor Dokumen supaya hanya ada SATU counter.
+     * Halaman tetap ada sebagai arsip baca-saja untuk super admin (URL langsung).
+     */
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function canAccess(): bool
     {
-        return auth()->user()?->can('ViewAny:SuratKeluar') ?? false;
+        return auth()->user()?->hasRole('super_admin') ?? false;
     }
 
     // Resource ini hanya-baca: semua mutasi dimatikan secara eksplisit.

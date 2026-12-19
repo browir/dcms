@@ -20,7 +20,7 @@ class ListLetterNumbers extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Ambil nomor dokumen dulu, lalu isi dokumen resminya ke nomor tersebut. Nomor yang sudah terbit tidak bisa diubah atau dibatalkan.';
+        return 'Ambil nomor dokumen dulu, lalu isi dokumen resminya ke nomor tersebut. Surat yang dibuat di luar sistem cukup ambil nomor dengan opsi "Surat dibuat di luar sistem". Nomor yang sudah terbit tidak bisa diubah atau dibatalkan.';
     }
 
     public function getTabs(): array
@@ -68,7 +68,7 @@ class ListLetterNumbers extends ListRecords
                         ->body($record->nomor)
                         ->persistent()
                         ->actions(array_filter([
-                            auth()->user()?->can('create', Document::class)
+                            ! $record->is_external && auth()->user()?->can('create', Document::class)
                                 ? Action::make('isi')
                                     ->label('Isi Dokumen Sekarang')
                                     ->button()

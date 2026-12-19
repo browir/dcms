@@ -566,10 +566,13 @@ class SuratKeluarPageTest extends MySQLTestCase
         // Login sebagai user DENGAN permission
         $this->actingAs($user);
 
-        $this->assertTrue(
+        // Menu Surat Keluar (Administrasi) sudah ditutup: nomor diambil lewat Nomor Dokumen.
+        // Halaman hanya tersisa sebagai arsip untuk super_admin.
+        $this->assertFalse(
             SuratKeluarResource::canAccess(),
-            'User dengan ViewAny:SuratKeluar HARUS bisa mengakses halaman Surat Keluar'
+            'Menu Surat Keluar lama hanya bisa dibuka super_admin (arsip)'
         );
+        $this->assertFalse(SuratKeluarResource::shouldRegisterNavigation());
         $this->assertTrue(
             auth()->user()->can('Create:SuratKeluar'),
             'User dengan Create:SuratKeluar HARUS bisa melihat tombol Buat Nomor Surat'

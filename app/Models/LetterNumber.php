@@ -33,6 +33,7 @@ class LetterNumber extends Model
         'judul_surat',
         'perihal',
         'deskripsi',
+        'is_external',
         'created_by',
     ];
 
@@ -40,6 +41,7 @@ class LetterNumber extends Model
         'jenis_surat'    => JenisSurat::class,
         'tanggal_surat'  => 'date',
         'nomor_urut'     => 'integer',
+        'is_external'    => 'boolean',
     ];
 
     /** Nomor diterbitkan secara manual oleh pengguna. */
@@ -105,6 +107,7 @@ class LetterNumber extends Model
     public function scopeAvailable(Builder $query): Builder
     {
         return $query
+            ->where('is_external', false) // surat di luar sistem tidak perlu diisi dokumen
             ->whereNotIn('id', DB::table('documents')->whereNotNull('letter_number_id')->select('letter_number_id'))
             ->whereNotIn('id', DB::table('agendas')->whereNotNull('letter_number_id')->select('letter_number_id'));
     }

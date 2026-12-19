@@ -6,6 +6,7 @@ use App\Enum\JenisSurat;
 use App\Models\Company;
 use App\Models\DocumentCategory;
 use App\Models\LetterNumber;
+use App\Models\Surat;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -64,7 +65,11 @@ class LetterNumberService
             ]);
 
             $number = $this->format($sequence, $jenis, $this->unitCode($unit), $this->companyCode($company), $tanggal, $company->nomorDigit());
-        } while (LetterNumber::query()->whereRaw('LOWER(nomor) = ?', [mb_strtolower($number)])->exists());
+        } while (
+            LetterNumber::query()->whereRaw('LOWER(nomor) = ?', [mb_strtolower($number)])->exists()
+            // Nomor lama dari menu Surat Keluar (Administrasi) yang sudah ditutup juga dihindari.
+            || Surat::withTrashed()->whereRaw('LOWER(nomor) = ?', [mb_strtolower($number)])->exists()
+        );
 
         return [
             'number'   => $number,

@@ -47,6 +47,11 @@ class ListSuratKeluar extends ListRecords
         return 'Surat Keluar';
     }
 
+    public function getSubheading(): ?string
+    {
+        return 'Arsip nomor surat keluar lama (baca-saja). Nomor baru diambil lewat menu Dokumen › Nomor Dokumen.';
+    }
+
     // ── Query unit siap ───────────────────────────────────────────────────────
 
     /**
@@ -101,7 +106,7 @@ class ListSuratKeluar extends ListRecords
                 ->label('Buat Nomor Surat')
                 ->icon('heroicon-o-document-plus')
                 ->color('primary')
-                ->visible(fn (): bool => auth()->user()?->can('Create:SuratKeluar') ?? false)
+                ->visible(false) // Ditutup: ambil nomor lewat Dokumen › Nomor Dokumen (satu counter)
                 ->modalHeading('Buat Nomor Surat Keluar')
                 ->modalDescription('Isi formulir di bawah untuk menerbitkan nomor surat.')
                 ->modalWidth('2xl')

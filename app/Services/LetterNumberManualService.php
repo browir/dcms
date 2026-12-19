@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enum\JenisSurat;
 use App\Models\DocumentCategory;
 use App\Models\LetterNumber;
+use App\Models\Surat;
 use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -108,7 +109,9 @@ class LetterNumberManualService
         $exists = LetterNumber::query()
             ->whereRaw('LOWER(nomor) = ?', [mb_strtolower($normalized)])
             ->when($excludeId, fn ($q) => $q->where('id', '!=', $excludeId))
-            ->exists();
+            ->exists()
+            // Nomor lama dari menu Surat Keluar (Administrasi) yang sudah ditutup.
+            || Surat::withTrashed()->whereRaw('LOWER(nomor) = ?', [mb_strtolower($normalized)])->exists();
 
         if ($exists) {
             throw ValidationException::withMessages([

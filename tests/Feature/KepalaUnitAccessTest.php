@@ -57,7 +57,7 @@ class KepalaUnitAccessTest extends TestCase
         $this->assertTrue($role->hasAllPermissions(RoleAccess::PEGAWAI));
     }
 
-    public function test_bisa_akses_dokumen_ambil_nomor_dan_buat_surat_keluar(): void
+    public function test_bisa_akses_dokumen_dan_ambil_nomor_lewat_register_nomor_dokumen(): void
     {
         $this->actingAs($this->kepalaUnit);
 
@@ -66,8 +66,10 @@ class KepalaUnitAccessTest extends TestCase
         $this->assertTrue($this->kepalaUnit->can('viewAny', LetterNumber::class));
         $this->assertTrue($this->kepalaUnit->can('create', LetterNumber::class));
         $this->assertTrue(LetterNumberResource::canViewAny());
-        $this->assertTrue(SuratKeluarResource::canAccess());
-        $this->assertTrue($this->kepalaUnit->can('Create:SuratKeluar'));
+
+        // Surat keluar diambil nomornya lewat Nomor Dokumen; menu Surat Keluar lama ditutup.
+        $this->assertFalse(SuratKeluarResource::canAccess());
+        $this->assertFalse(SuratKeluarResource::shouldRegisterNavigation());
     }
 
     public function test_tidak_bisa_mengubah_surat_atau_nomor_yang_sudah_terbit(): void
