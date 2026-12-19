@@ -46,6 +46,24 @@ class NomorSuratFormatTest extends TestCase
     }
 
     #[Test]
+    public function format_urut_empat_digit_untuk_perusahaan_4_digit(): void
+    {
+        $this->assertSame('0001', NomorSuratService::formatUrut(1, 4));
+        $this->assertSame('0042', NomorSuratService::formatUrut(42, 4));
+        $this->assertSame('9999', NomorSuratService::formatUrut(9999, 4));
+        $this->assertSame('10000', NomorSuratService::formatUrut(10000, 4));
+    }
+
+    #[Test]
+    public function format_nomor_empat_digit(): void
+    {
+        $this->assertSame(
+            '0007/G.3C/RSUSM/XII/2026',
+            NomorSuratService::formatNomor(7, 'G', '3C', 'RSUSM', 12, 2026, 4),
+        );
+    }
+
+    #[Test]
     public function format_urut_nol_melempar_exception(): void
     {
         $this->expectException(InvalidArgumentException::class);

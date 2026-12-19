@@ -108,6 +108,12 @@ class MeetingsTable
                     )
                     ->url(fn ($record) => route('notulen.view', $record))
                     ->openUrlInNewTab(),
+                Action::make('undanganPdf')
+                    ->label('Undangan')
+                    ->color('gray')
+                    ->icon('heroicon-o-envelope')
+                    ->url(fn ($record) => route('rapat.undangan', $record->id))
+                    ->openUrlInNewTab(),
                 Action::make('cancel')
                     ->label('Batal')
                     ->color('danger')

@@ -62,7 +62,7 @@ class LetterNumberService
                 'updated_at'  => now(),
             ]);
 
-            $number = $this->format($sequence, $jenis, $this->unitCode($unit), $this->companyCode($company), $tanggal);
+            $number = $this->format($sequence, $jenis, $this->unitCode($unit), $this->companyCode($company), $tanggal, $company->nomorDigit());
         } while (LetterNumber::query()->whereRaw('LOWER(nomor) = ?', [mb_strtolower($number)])->exists());
 
         return [
@@ -137,14 +137,16 @@ class LetterNumberService
             $unit ? $this->unitCode($unit) : '?',
             $company ? $this->companyCode($company) : '?',
             $tanggal,
+            $company?->nomorDigit() ?? 3,
         );
     }
 
-    public function format(int $sequence, JenisSurat|string $jenis, string $unitCode, string $companyCode, Carbon $tanggal): string
+    /** @param int $digit Panjang nomor urut (Company::nomorDigit(), default 3). */
+    public function format(int $sequence, JenisSurat|string $jenis, string $unitCode, string $companyCode, Carbon $tanggal, int $digit = 3): string
     {
         return sprintf(
-            '%03d/%s.%s/%s/%s/%d',
-            $sequence,
+            '%s/%s.%s/%s/%s/%d',
+            str_pad((string) $sequence, max(1, $digit), '0', STR_PAD_LEFT),
             $jenis instanceof JenisSurat ? $jenis->value : $jenis,
             $unitCode,
             $companyCode,

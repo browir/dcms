@@ -17,9 +17,20 @@
         ->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
 
     $attendance = [
-        'confirmed' => ['Hadir', 'mvd-tag-green'],
+        'confirmed' => ['Konfirmasi hadir', 'mvd-tag-green'],
         'declined' => ['Berhalangan', 'mvd-tag-red'],
     ];
+
+    // Absensi aktual yang diisi notulis (prioritas di atas konfirmasi RSVP).
+    $presence = [
+        'hadir' => ['Hadir', 'mvd-tag-green'],
+        'izin' => ['Izin', 'mvd-tag-blue'],
+        'sakit' => ['Sakit', 'mvd-tag-violet'],
+        'alpa' => ['Alpa', 'mvd-tag-red'],
+    ];
+    $presenceSummary = collect(\App\Models\Meeting::PRESENCE_OPTIONS)
+        ->map(fn ($label, $key) => [$label, $participants->where('pivot.presence', $key)->count()])
+        ->filter(fn ($row) => $row[1] > 0);
 @endphp
 
 @include('filament.meetings.partials.detail-styles')
@@ -43,9 +54,14 @@
         <span>Tambahkan peserta lewat menu Ubah Rapat.</span>
     </div>
 @else
+    @if ($presenceSummary->isNotEmpty())
+        <div class="mvd-person-sub" style="margin-bottom:.4rem;">
+            Absensi: {{ $presenceSummary->map(fn ($row) => $row[0].' '.$row[1])->implode(' · ') }}
+        </div>
+    @endif
     <div class="mvd-people" x-data="{ all: false }">
         @foreach ($participants as $i => $user)
-            @php $att = $attendance[$user->pivot?->attendance] ?? null; @endphp
+            @php $att = $presence[$user->pivot?->presence] ?? $attendance[$user->pivot?->attendance] ?? null; @endphp
             <div class="mvd-person" @if ($i >= $limit) x-show="all" x-cloak @endif>
                 <span class="mvd-avatar" style="background:{{ $palette[crc32($user->name) % count($palette)] }};">{{ $initials($user->name) }}</span>
                 <div style="flex:1;min-width:0;">

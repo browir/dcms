@@ -83,8 +83,8 @@ class IncomingLetter extends Model
         $this->tahun = $tanggal->year;
         $this->nomor_urut = ((int) $last) + 1;
         $this->nomor_agenda = sprintf(
-            '%03d/SM/%s/%s/%d',
-            $this->nomor_urut,
+            '%s/SM/%s/%s/%d',
+            $company->padNomor($this->nomor_urut),
             app(LetterNumberService::class)->companyCode($company),
             LetterNumberService::ROMAWI[$tanggal->month - 1],
             $tanggal->year,

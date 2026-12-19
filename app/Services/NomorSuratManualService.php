@@ -252,6 +252,7 @@ class NomorSuratManualService
                         $company->kode_surat,
                         $bulan,
                         $tahun,
+                        $company->nomorDigit(),
                     );
                 } while (Surat::withTrashed()->where('nomor', $nomorBaru)->exists());
 

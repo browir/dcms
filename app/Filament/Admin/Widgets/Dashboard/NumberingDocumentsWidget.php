@@ -85,10 +85,10 @@ class NumberingDocumentsWidget extends Widget
             ->where('letter_number_counters.year', now()->year)
             ->when(! $this->seesAllCompanies(), fn ($q) => $q->where('companies.id', $user->company_id))
             ->orderBy('companies.name')
-            ->get(['companies.code', 'companies.kode_surat', 'letter_number_counters.last_number'])
+            ->get(['companies.code', 'companies.kode_surat', 'companies.nomor_digit', 'letter_number_counters.last_number'])
             ->map(fn ($row) => [
                 'code' => strtoupper($row->kode_surat ?: $row->code),
-                'last' => sprintf('%03d', $row->last_number),
+                'last' => str_pad((string) $row->last_number, max(1, (int) ($row->nomor_digit ?: 3)), '0', STR_PAD_LEFT),
             ])
             ->all();
     }

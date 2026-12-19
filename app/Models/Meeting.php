@@ -42,7 +42,9 @@ class Meeting extends Model
 
     public function participants(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'meeting_participants')->withPivot('attendance')->withTimestamps();
+        return $this->belongsToMany(User::class, 'meeting_participants')
+            ->withPivot('attendance', 'presence', 'presence_note', 'presence_at', 'presence_by')
+            ->withTimestamps();
     }
 
     public function company()
@@ -261,6 +263,69 @@ class Meeting extends Model
             ->whereHas('participants', fn (Builder $p) => $p->where('users.id', $userId))
             ->orWhere('created_by', $userId)
             ->orWhere('notulis_id', $userId));
+    }
+
+    // ── Absensi rapat (diisi notulis) ───────────────────────────────────────
+
+    /** Toleransi (menit) setelah rapat selesai, form absensi masih terbuka. */
+    public const ATTENDANCE_GRACE_MINUTES = 30;
+
+    /** Status absensi => label. */
+    public const PRESENCE_OPTIONS = [
+        'hadir' => 'Hadir',
+        'izin' => 'Izin',
+        'sakit' => 'Sakit',
+        'alpa' => 'Alpa',
+    ];
+
+    /**
+     * Rentang waktu form absensi terbuka: mulai rapat s/d selesai + toleransi.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    public function attendanceWindow(): array
+    {
+        return [
+            $this->date_time->copy(),
+            $this->effectiveEndTime()->addMinutes(self::ATTENDANCE_GRACE_MINUTES),
+        ];
+    }
+
+    public function isAttendanceOpen(?Carbon $now = null): bool
+    {
+        if (! $this->date_time || $this->status === 'cancelled') {
+            return false;
+        }
+
+        $now ??= now();
+        [$start, $end] = $this->attendanceWindow();
+
+        return $now->betweenIncluded($start, $end);
+    }
+
+    /** Notulis (atau super admin) yang berhak mengisi absensi rapat ini. */
+    public function isAttendanceRecorder(?User $user): bool
+    {
+        return $user !== null
+            && ($user->id === (int) $this->notulis_id || $user->hasRole('super_admin'));
+    }
+
+    /**
+     * Boleh mengisi absensi sekarang: notulis saat jendela terbuka.
+     * Super admin boleh kapan saja (koreksi data).
+     */
+    public function canRecordAttendance(?User $user, ?Carbon $now = null): bool
+    {
+        if (! $this->isAttendanceRecorder($user)) {
+            return false;
+        }
+
+        return $user->hasRole('super_admin') || $this->isAttendanceOpen($now);
+    }
+
+    public function hasPresenceData(): bool
+    {
+        return $this->participants()->whereNotNull('meeting_participants.presence')->exists();
     }
 
     /** Label pemesan ruangan untuk pesan bentrok jadwal. */

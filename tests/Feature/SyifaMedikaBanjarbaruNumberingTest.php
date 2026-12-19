@@ -32,6 +32,7 @@ class SyifaMedikaBanjarbaruNumberingTest extends TestCase
             'name' => 'RSU Syifa Medika Banjarbaru',
             'code' => 'RSUSMBJB',
             'kode_surat' => 'RSUSM',
+            'nomor_digit' => 4, // RSU Syifa Medika Banjarbaru memakai nomor urut 4 digit
         ]);
 
         $this->deptMedik = Department::create([
@@ -93,7 +94,7 @@ class SyifaMedikaBanjarbaruNumberingTest extends TestCase
             'SPO Pengambilan Sampel Darah'
         );
 
-        $this->assertSame('001/C.16/RSUSM/XI/2026', $letter->nomor);
+        $this->assertSame('0001/C.16/RSUSM/XI/2026', $letter->nomor);
         $this->assertSame(1, $letter->nomor_urut);
         $this->assertSame(EnumJenisSurat::EDARAN_PENGUMUMAN, $letter->jenis_surat); // code C
     }
@@ -106,10 +107,11 @@ class SyifaMedikaBanjarbaruNumberingTest extends TestCase
             $this->lab->kode,          // 16
             $this->rsusm->kode_surat,  // RSUSM
             11,
-            2026
+            2026,
+            $this->rsusm->nomorDigit(),
         );
 
-        $this->assertSame('001/D.16/RSUSM/XI/2026', $formatted);
+        $this->assertSame('0001/D.16/RSUSM/XI/2026', $formatted);
     }
 
     public function test_all_26_letters_a_through_z_are_valid_in_both_enums(): void

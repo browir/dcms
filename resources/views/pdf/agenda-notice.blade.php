@@ -1,8 +1,6 @@
 @php
     /** @var \App\Models\Agenda $agenda */
     $letter = $agenda->letterNumber;
-    $logoPath = \App\Support\Branding::pdfLogoPath();
-    $logo = is_file($logoPath) ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoPath)) : null;
     $tanggalSurat = ($letter?->tanggal_surat ?? now())->locale('id')->isoFormat('D MMMM YYYY');
 @endphp
 <!DOCTYPE html>
@@ -30,17 +28,10 @@
     </style>
 </head>
 <body>
-    <table class="kop">
-        <tr>
-            @if ($logo)
-                <td class="kop-logo"><img src="{{ $logo }}" alt=""></td>
-            @endif
-            <td>
-                <div class="kop-nama">{{ $agenda->company?->name }}</div>
-                <div class="kop-unit">{{ collect([$agenda->department?->name, $agenda->unit?->name])->filter()->implode(' · ') }}</div>
-            </td>
-        </tr>
-    </table>
+    @include('pdf.partials.kop', [
+        'company' => $agenda->company,
+        'subtitle' => collect([$agenda->department?->name, $agenda->unit?->name])->filter()->implode(' · '),
+    ])
 
     <p class="judul">Surat Pemberitahuan</p>
     <p class="nomor">Nomor: {{ $letter?->nomor ?? '—' }}</p>

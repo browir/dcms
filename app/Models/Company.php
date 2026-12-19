@@ -12,7 +12,23 @@ class Company extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
-    protected $fillable = ['name', 'code', 'kode_surat', 'whatsapp_group', 'is_active'];
+    protected $fillable = ['name', 'code', 'kode_surat', 'nomor_digit', 'whatsapp_group', 'is_active'];
+
+    protected $casts = [
+        'nomor_digit' => 'integer',
+    ];
+
+    /** Panjang digit nomor urut (zero-padding). Default 3; RSU Syifa Medika Banjarbaru 4. */
+    public function nomorDigit(): int
+    {
+        return max(1, (int) ($this->nomor_digit ?: 3));
+    }
+
+    /** Format nomor urut sesuai digit perusahaan (mis. 1 → 001 atau 0001). */
+    public function padNomor(int $urut): string
+    {
+        return str_pad((string) $urut, $this->nomorDigit(), '0', STR_PAD_LEFT);
+    }
 
     public function departments(): HasMany
     {

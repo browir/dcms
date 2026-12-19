@@ -65,19 +65,21 @@ class NomorSuratService
     /**
      * Format nomor urut menjadi string dengan zero-padding.
      *
-     * Aturan:
+     * Aturan (default $digit = 3):
      * - 1–999   → 3 digit (001, 002, ..., 999)
      * - ≥ 1000  → tanpa padding, tulis apa adanya (1000, 1001, ...)
+     * Dengan $digit = 4 (RSU Syifa Medika Banjarbaru): 0001 ... 9999, lalu 10000 apa adanya.
      *
      * @param  positive-int $urut
+     * @param  positive-int $digit Panjang zero-padding (Company::nomorDigit())
      */
-    public static function formatUrut(int $urut): string
+    public static function formatUrut(int $urut, int $digit = 3): string
     {
         if ($urut < 1) {
             throw new \InvalidArgumentException("Urutan nomor harus >= 1, diberikan: {$urut}");
         }
 
-        return $urut < 1000 ? str_pad((string) $urut, 3, '0', STR_PAD_LEFT) : (string) $urut;
+        return str_pad((string) $urut, max(1, $digit), '0', STR_PAD_LEFT);
     }
 
     /**
@@ -108,6 +110,7 @@ class NomorSuratService
      * @param  string $kodePerusahaan Kode surat perusahaan (misal: SGG, RSUSM)
      * @param  int    $bulan          Nomor bulan 1–12
      * @param  int    $tahun          Tahun 4 digit
+     * @param  int    $digit          Panjang nomor urut (default 3)
      */
     public static function formatNomor(
         int $urut,
@@ -116,10 +119,11 @@ class NomorSuratService
         string $kodePerusahaan,
         int $bulan,
         int $tahun,
+        int $digit = 3,
     ): string {
         return sprintf(
             '%s/%s.%s/%s/%s/%d',
-            self::formatUrut($urut),
+            self::formatUrut($urut, $digit),
             $kodeJenis,
             $kodeUnit,
             $kodePerusahaan,
@@ -318,6 +322,7 @@ class NomorSuratService
                     $company->kode_surat,
                     $bulan,
                     $tahun,
+                    $company->nomorDigit(),
                 );
             } while (Surat::withTrashed()->where('nomor', $nomor)->exists());
 

@@ -12,6 +12,7 @@ use Spatie\Permission\PermissionRegistrar;
  * ulang dan tidak menimpa pengaturan yang dibuat admin di Peran & Hak Akses.
  *
  * - pegawai  : role default karyawan (SSO). Cakupan data tetap dibatasi scope access() di model.
+ * - kepala_unit : pegawai + ambil nomor dokumen & buat surat keluar (tanpa ubah surat terbit).
  * - kabid    : pegawai + review/ACC dokumen tingkat Kabid + kirim pengingat.
  * - direktur : kabid + ACC dokumen tingkat Direktur.
  * - super_admin : semua izin (config Shield define_via_gate=false, jadi harus eksplisit).
@@ -52,6 +53,21 @@ class RoleAccess
         'access_reminder_hub',
         'create_own_reminder',
         'create_personal_reminder',
+    ];
+
+    /**
+     * Kepala Unit/Ruangan: pegawai + akses register nomor dokumen (ambil nomor) dan
+     * buat surat keluar (penomoran otomatis). Sengaja TIDAK diberi Update:SuratKeluar,
+     * CreateManual:*, edit_letter_perihal maupun Delete:*, jadi surat/nomor yang sudah
+     * terbit tidak bisa diubah.
+     */
+    public const KEPALA_UNIT = [
+        ...self::PEGAWAI,
+        'ViewAny:LetterNumber',
+        'View:LetterNumber',
+        'Create:LetterNumber',
+        'ViewAny:SuratKeluar',
+        'Create:SuratKeluar',
     ];
 
     public const KABID = [
@@ -101,6 +117,7 @@ class RoleAccess
         $roles = [
             config('keycloak-sso.dcms.default_role', 'pegawai') => self::PEGAWAI,
             'user' => self::PEGAWAI,
+            'kepala_unit' => self::KEPALA_UNIT,
             'kabid' => self::KABID,
             'direktur' => self::DIREKTUR,
         ];
