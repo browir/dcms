@@ -83,6 +83,10 @@ class AdminPanelProvider extends PanelProvider
                 fn (): string => Blade::render('filament.loading-screen')
             )
             ->renderHook(
+                'panels::body.start',
+                fn (): string => view('filament.background-shapes')->render()
+            )
+            ->renderHook(
                 'panels::body.end',
                 fn (): string => view('filament.web-push-scripts')->render()
             )
