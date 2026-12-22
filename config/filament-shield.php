@@ -190,7 +190,10 @@ return [
             ],
         ],
         'exclude' => [
-            //
+            // Akses diatur izin Create:IncomingLetter (sekretariat), bukan izin User.
+            \App\Filament\Admin\Resources\ExternalSenders\ExternalSenderResource::class,
+            // Portal pengirim eksternal: cakupan dikunci IncomingLetter::scopeAccess (submitted_by).
+            \App\Filament\Portal\Resources\Letters\LetterResource::class,
         ],
     ],
 
@@ -216,6 +219,9 @@ return [
             ReminderHub::class,
             // Diatur izin custom manage_signature_sketch.
             \App\Filament\Admin\Pages\SignatureSketch::class,
+            // Panduan: terbuka untuk pemegang ViewAny:IncomingLetter.
+            \App\Filament\Admin\Pages\PanduanSuratMasuk::class,
+            \App\Filament\Portal\Pages\Panduan::class,
         ],
     ],
 

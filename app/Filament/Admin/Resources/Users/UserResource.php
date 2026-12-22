@@ -35,6 +35,12 @@ class UserResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /** Akun pengirim surat eksternal dikelola di menu Pengirim Eksternal, bukan di sini. */
+    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return parent::getEloquentQuery()->where('is_external', false);
+    }
+
     public static function form(Schema $schema): Schema
     {
         return UserForm::configure($schema);

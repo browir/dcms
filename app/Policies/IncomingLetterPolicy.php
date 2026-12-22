@@ -40,7 +40,19 @@ class IncomingLetterPolicy
     /** Menandai selesai: unit tujuan / kabid / pencatat yang boleh melihat surat ini. */
     public function complete(User $user, IncomingLetter $letter): bool
     {
-        return $letter->status !== IncomingLetter::STATUS_SELESAI && $this->view($user, $letter);
+        if ($user->is_external || $letter->isFinal()
+            || in_array($letter->status, [IncomingLetter::STATUS_DIAJUKAN, IncomingLetter::STATUS_DIKEMBALIKAN], true)) {
+            return false;
+        }
+
+        // Sudah didisposisikan ke direktur: hanya direktur, PIC, atau pencatat yang boleh menutup.
+        if ($letter->director_id) {
+            return $letter->isDirector($user) || $letter->isPic($user)
+                || $user->hasRole('super_admin')
+                || ($user->can('Create:IncomingLetter') && $this->view($user, $letter));
+        }
+
+        return $this->view($user, $letter);
     }
 
     public function delete(User $user, IncomingLetter $letter): bool

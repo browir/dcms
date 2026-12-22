@@ -97,6 +97,13 @@ class Login extends BaseLogin
             $this->throwFailureValidationException();
         }
 
+        // Akun pengirim surat eksternal tidak boleh ke panel admin: arahkan ke portal.
+        if ($user->is_external) {
+            $this->redirect(url('/portal/login'));
+
+            return null;
+        }
+
         $twoFactor = app(TwoFactorService::class);
 
         // Cek apakah 2FA perlu (aktif DAN perangkat belum tepercaya)

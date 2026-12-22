@@ -58,18 +58,38 @@ class IncomingLetterResource extends Resource
         return parent::getEloquentQuery()->access()->with(['unit:id,name', 'department:id,name', 'creator:id,name']);
     }
 
-    /** Surat baru untuk unit user yang belum dibaca. */
+    /** Surat baru untuk unit user + disposisi untuk user yang belum selesai + surat portal menunggu verifikasi. */
     public static function getNavigationBadge(): ?string
     {
-        $unitId = Auth::user()?->unit_id;
-        $count = $unitId ? IncomingLetter::query()->access()->where('unit_id', $unitId)->where('status', IncomingLetter::STATUS_BARU)->count() : 0;
+        /** @var User|null $user */
+        $user = Auth::user();
+        if (! $user) {
+            return null;
+        }
+
+        $count = $user->unit_id
+            ? IncomingLetter::query()->access()->where('unit_id', $user->unit_id)->where('status', IncomingLetter::STATUS_BARU)->count()
+            : 0;
+        $count += self::myDispositionCount($user);
+        if ($user->can('Create:IncomingLetter')) {
+            $count += IncomingLetter::query()->access()->where('status', IncomingLetter::STATUS_DIAJUKAN)->count();
+        }
 
         return $count > 0 ? (string) $count : null;
     }
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Surat masuk untuk unit Anda yang belum dibaca';
+        return 'Surat untuk unit Anda, disposisi untuk Anda, dan surat portal yang menunggu verifikasi';
+    }
+
+    /** Surat yang didisposisikan ke user (direktur/PIC/terusan) dan belum ditutup. */
+    public static function myDispositionCount(User $user): int
+    {
+        return IncomingLetter::query()
+            ->whereNotIn('status', IncomingLetter::FINAL_STATUSES)
+            ->whereHas('dispositions', fn (Builder $q) => $q->where('to_user_id', $user->id)->whereNull('completed_at'))
+            ->count();
     }
 
     public static function form(Schema $schema): Schema
@@ -132,7 +152,8 @@ class IncomingLetterResource extends Resource
                         ->options(fn (): array => self::unitOptions())
                         ->searchable()
                         ->native(false)
-                        ->required(),
+                        // Surat dari portal belum punya unit tujuan; wajib hanya saat dicatat sekre.
+                        ->required(fn (string $operation): bool => $operation === 'create'),
                     FileUpload::make('file_path')
                         ->label('Scan Surat')
                         ->disk('documents')
@@ -153,7 +174,8 @@ class IncomingLetterResource extends Resource
                 ->columns(['default' => 1, 'md' => 3])
                 ->columnSpanFull()
                 ->schema([
-                    TextEntry::make('nomor_agenda')->label('Nomor Agenda')->weight('bold')->copyable()->fontFamily('mono'),
+                    TextEntry::make('nomor_agenda')->label('Nomor Agenda')->weight('bold')->copyable()->fontFamily('mono')
+                        ->placeholder('Belum terbit (menunggu verifikasi)'),
                     TextEntry::make('status')->label('Status')->badge()
                         ->formatStateUsing(fn (string $state): string => IncomingLetter::STATUS[$state] ?? $state)
                         ->color(fn (string $state): string => self::statusColor($state)),
@@ -172,18 +194,50 @@ class IncomingLetterResource extends Resource
                         ->formatStateUsing(fn ($state, IncomingLetter $record): string => $state->translatedFormat('d M Y H:i').($record->reader ? ' · '.$record->reader->name : ''))
                         ->placeholder('Belum dibaca'),
                     TextEntry::make('completed_at')->label('Selesai')->dateTime('d M Y H:i')->placeholder('—'),
+                    TextEntry::make('source')->label('Sumber')
+                        ->formatStateUsing(fn (?string $state, IncomingLetter $record): string => $state === IncomingLetter::SOURCE_PORTAL
+                            ? 'Portal · '.($record->submitter?->name ?? '—').' · '.$record->tracking_code
+                            : 'Dicatat sekretariat'),
+                    TextEntry::make('director.name')->label('Direktur Tujuan')->placeholder('—'),
+                    TextEntry::make('return_reason')->label('Alasan dikembalikan/ditolak')->color('danger')
+                        ->visible(fn (IncomingLetter $record): bool => filled($record->return_reason))
+                        ->columnSpanFull(),
+                    TextEntry::make('completion_note')->label('Hasil Tindak Lanjut')
+                        ->visible(fn (IncomingLetter $record): bool => filled($record->completion_note))
+                        ->columnSpanFull(),
                 ]),
 
-            Section::make('Disposisi / Terusan')
+            Section::make('Disposisi')
                 ->icon('heroicon-o-arrow-right-circle')
-                ->columns(['default' => 1, 'md' => 3])
                 ->columnSpanFull()
-                ->visible(fn (IncomingLetter $record): bool => filled($record->forwarded_to))
+                ->visible(fn (IncomingLetter $record): bool => $record->dispositions()->exists())
                 ->schema([
-                    TextEntry::make('forwardedToUser.name')->label('Diteruskan ke')->weight('bold')->placeholder('—'),
-                    TextEntry::make('forwarder.name')->label('Diteruskan oleh')->placeholder('—'),
-                    TextEntry::make('forwarded_at')->label('Waktu Diteruskan')->dateTime('d M Y H:i')->placeholder('—'),
-                    TextEntry::make('forward_notes')->label('Catatan Disposisi')->placeholder('—')->columnSpanFull(),
+                    \Filament\Infolists\Components\RepeatableEntry::make('dispositions')
+                        ->hiddenLabel()
+                        ->columns(['default' => 1, 'md' => 4])
+                        ->schema([
+                            TextEntry::make('type')->label('Jenis')->badge()
+                                ->formatStateUsing(fn (string $state): string => match ($state) {
+                                    'direktur' => 'Ke Direktur',
+                                    'pic' => 'PIC',
+                                    default => 'Terusan',
+                                }),
+                            TextEntry::make('toUser.name')->label('Kepada')->weight('bold'),
+                            TextEntry::make('fromUser.name')->label('Dari')->placeholder('—'),
+                            TextEntry::make('due_date')->label('Tenggat')->date('d M Y')->placeholder('—'),
+                            TextEntry::make('instruksi')->label('Instruksi')->placeholder('—')->columnSpan(['md' => 2]),
+                            TextEntry::make('read_at')->label('Dibaca')->dateTime('d M Y H:i')->placeholder('Belum'),
+                            TextEntry::make('completed_at')->label('Selesai')->dateTime('d M Y H:i')->placeholder('—'),
+                        ]),
+                ]),
+
+            Section::make('Timeline')
+                ->icon('heroicon-o-clock')
+                ->columnSpanFull()
+                ->schema([
+                    \Filament\Infolists\Components\ViewEntry::make('timeline')
+                        ->hiddenLabel()
+                        ->view('filament.infolists.incoming-letter-timeline', ['public' => false]),
                 ]),
         ]);
     }
@@ -265,8 +319,10 @@ class IncomingLetterResource extends Resource
     public static function statusColor(string $state): string
     {
         return match ($state) {
-            IncomingLetter::STATUS_BARU => 'warning',
-            IncomingLetter::STATUS_DIBACA => 'info',
+            IncomingLetter::STATUS_BARU, IncomingLetter::STATUS_DIAJUKAN, IncomingLetter::STATUS_DIKEMBALIKAN => 'warning',
+            IncomingLetter::STATUS_DIBACA, IncomingLetter::STATUS_DITERIMA => 'info',
+            IncomingLetter::STATUS_DISPOSISI_DIREKTUR, IncomingLetter::STATUS_DITINDAKLANJUTI, IncomingLetter::STATUS_DIPROSES => 'primary',
+            IncomingLetter::STATUS_DITOLAK => 'danger',
             default => 'success',
         };
     }

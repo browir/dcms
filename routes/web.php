@@ -63,6 +63,12 @@ Route::get('/kegiatan/{agenda}/surat/unduh', [AgendaNoticeController::class, 'si
     ->middleware('signed')
     ->name('kegiatan.surat.signed');
 
+// Scan surat masuk: dipakai panel admin DAN portal pengirim eksternal, jadi memakai 'auth' biasa
+// (Authenticate Filament mengecek akses panel admin). Hak akses dicek IncomingLetterPolicy::view.
+Route::get('/surat-masuk/{incomingLetter}/file', IncomingLetterFileController::class)
+    ->middleware('auth')
+    ->name('surat-masuk.file');
+
 Route::middleware([Authenticate::class])->group(function () {
     // Foto profil langsung dari disk "public" — cadangan bila public/storage belum di-symlink
     // (php artisan storage:link). Dipakai otomatis oleh User::getFilamentAvatarUrl().
@@ -79,7 +85,6 @@ Route::middleware([Authenticate::class])->group(function () {
     Route::get('/kegiatan/{agenda}/surat', [AgendaNoticeController::class, 'show'])->name('kegiatan.surat');
     Route::get('/rapat/{meeting}/undangan', [MeetingPdfController::class, 'invitation'])->whereNumber('meeting')->name('rapat.undangan');
     Route::get('/rapat/{meeting}/absensi', [MeetingPdfController::class, 'attendance'])->whereNumber('meeting')->name('rapat.absensi');
-    Route::get('/surat-masuk/{incomingLetter}/file', IncomingLetterFileController::class)->name('surat-masuk.file');
 
     // File dokumen resmi (disk privat) — dicek login + hak akses dokumen
     Route::get('/storage/documents/{path}', [DocumentFileController::class, 'show'])

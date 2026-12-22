@@ -2,11 +2,13 @@
     /** @var \App\Models\IncomingLetter $record */
     $record = $getRecord();
     $status = \App\Models\IncomingLetter::STATUS[$record->status] ?? $record->status;
-    $tone = match ($record->status) {
-        \App\Models\IncomingLetter::STATUS_BARU => 'warning',
-        \App\Models\IncomingLetter::STATUS_DIBACA => 'info',
+    $tone = match (\App\Filament\Admin\Resources\IncomingLetters\IncomingLetterResource::statusColor($record->status)) {
+        'warning' => 'warning',
+        'info', 'primary' => 'info',
+        'danger' => 'danger',
         default => 'success',
     };
+    $nomor = $record->nomor_agenda ?? $record->tracking_code;
     $sifat = $record->sifat !== 'biasa' ? (\App\Models\IncomingLetter::SIFAT[$record->sifat] ?? null) : null;
 @endphp
 
@@ -14,7 +16,7 @@
 <div class="dcms-desktop-title-view">
     <div class="dcms-dtitle">
         <span class="dcms-dtitle-main">{{ $record->perihal }}</span>
-        <span class="dcms-dtitle-sub dcms-mono">{{ $record->nomor_agenda }}@if ($sifat) · <strong>{{ $sifat }}</strong>@endif</span>
+        <span class="dcms-dtitle-sub dcms-mono">{{ $nomor }}@if ($sifat) · <strong>{{ $sifat }}</strong>@endif</span>
     </div>
 </div>
 
@@ -36,7 +38,7 @@
         <div class="dcms-mcard-grid">
             <div>
                 <div class="dcms-mcard-label">Nomor agenda</div>
-                <div class="dcms-mcard-value dcms-mono">{{ $record->nomor_agenda }}</div>
+                <div class="dcms-mcard-value dcms-mono">{{ $nomor }}</div>
             </div>
             <div>
                 <div class="dcms-mcard-label">Unit tujuan</div>

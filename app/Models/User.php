@@ -37,6 +37,8 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
         'unit_id',
         'email_verified_at',
         'is_active',
+        'is_external',
+        'instansi',
         'two_factor_enabled',
         'two_factor_enabled_at',
         'two_factor_type',
@@ -123,6 +125,7 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
         'email_verified_at'      => 'datetime',
         'password'               => 'hashed',
         'is_active'              => 'boolean',
+        'is_external'            => 'boolean',
         'company_id'             => 'integer',
         'department_id'          => 'integer',
         'unit_id'                => 'integer',
@@ -194,8 +197,12 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        // Anda bisa menyesuaikan ini, misalnya: return $this->is_active;
-        return true;
+        // Pengirim surat eksternal hanya boleh ke portal; user internal tidak ke portal.
+        if ($panel->getId() === 'portal') {
+            return (bool) $this->is_external && $this->is_active !== false;
+        }
+
+        return ! $this->is_external;
     }
 
     /**

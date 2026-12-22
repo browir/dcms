@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Filament\Admin\Resources\ExternalSenders\Pages;
+
+use App\Filament\Admin\Resources\ExternalSenders\ExternalSenderResource;
+use App\Models\User;
+use Filament\Actions\CreateAction;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ManageRecords;
+
+class ManageExternalSenders extends ManageRecords
+{
+    protected static string $resource = ExternalSenderResource::class;
+
+    protected ?string $subheading = 'Akun untuk pihak luar yang mengirim surat lewat portal /portal.';
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            CreateAction::make()
+                ->label('Buat Akun')
+                ->icon('heroicon-m-user-plus')
+                ->mutateDataUsing(function (array $data): array {
+                    // Simpan kata sandi polos sementara untuk ditampilkan sekali ke sekre.
+                    $this->plainPassword = $data['password'] ?? null;
+
+                    return ExternalSenderResource::lockCompany($data);
+                })
+                ->after(function (User $record): void {
+                    ExternalSenderResource::afterCreate($record);
+
+                    Notification::make()
+                        ->title('Akun pengirim dibuat')
+                        ->body("Login: ".url('/portal')."\nPengguna: {$record->username}\nKata sandi: {$this->plainPassword}")
+                        ->success()
+                        ->persistent()
+                        ->send();
+                    $this->plainPassword = null;
+                })
+                ->successNotification(null),
+        ];
+    }
+
+    /** Non-publik: tidak ikut dikirim ke browser sebagai state Livewire. */
+    protected ?string $plainPassword = null;
+}

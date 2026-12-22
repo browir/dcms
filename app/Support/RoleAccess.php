@@ -84,6 +84,18 @@ class RoleAccess
         'approve_document_direktur',
     ];
 
+    public const PENGIRIM_EKSTERNAL_ROLE = 'pengirim_eksternal';
+
+    /**
+     * Pengirim surat eksternal (panel /portal): hanya melihat surat yang ia upload sendiri.
+     * Cakupan data dikunci di IncomingLetter::scopeAccess (submitted_by), upload lewat
+     * resource portal (bukan izin Create:IncomingLetter, yang berarti akses seluruh perusahaan).
+     */
+    public const PENGIRIM_EKSTERNAL = [
+        'ViewAny:IncomingLetter',
+        'View:IncomingLetter',
+    ];
+
     /** Izin widget yang class-nya sudah dihapus (tampil sebagai sampah di Peran & Hak Akses). */
     public const STALE = [
         'View:DocumentAnalyticsWidget',
@@ -99,6 +111,18 @@ class RoleAccess
         'View:Dashboard',
         'View:ReminderHub',
     ];
+
+    /** Role pengirim eksternal + izinnya, dibuat saat dibutuhkan (tanpa harus menjalankan seeder). */
+    public static function ensureExternalRole(): Role
+    {
+        $role = Role::findOrCreate(self::PENGIRIM_EKSTERNAL_ROLE, 'web');
+        $role->givePermissionTo(
+            collect(self::PENGIRIM_EKSTERNAL)->map(fn (string $p) => Permission::findOrCreate($p, 'web'))
+        );
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        return $role;
+    }
 
     public static function sync(): void
     {
@@ -118,6 +142,7 @@ class RoleAccess
             'kepala_unit' => self::KEPALA_UNIT,
             'kabid' => self::KABID,
             'direktur' => self::DIREKTUR,
+            self::PENGIRIM_EKSTERNAL_ROLE => self::PENGIRIM_EKSTERNAL,
         ];
 
         foreach ($roles as $name => $permissions) {

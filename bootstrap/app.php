@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->append(\App\Http\Middleware\SecurityHeadersMiddleware::class);
         $middleware->prepend(\App\Http\Middleware\KeycloakPostLogoutRedirect::class);
+        // Middleware 'auth' (rute file surat masuk yang dipakai admin & portal): tamu ke login panelnya.
+        $middleware->redirectGuestsTo(fn (\Illuminate\Http\Request $request) => $request->is('portal*') || str_contains((string) $request->headers->get('referer'), '/portal')
+            ? url('/portal/login')
+            : url('/admin/login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

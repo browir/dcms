@@ -33,7 +33,28 @@ class ListIncomingLetters extends ListRecords
         $forUnit = fn (Builder $query): Builder => $query->where('unit_id', $user->unit_id ?? 0);
         $count = fn (callable $scope): ?int => ($n = $scope(IncomingLetter::query()->access())->count()) > 0 ? $n : null;
 
-        return [
+        $myDisposition = fn (Builder $query): Builder => $query->whereHas(
+            'dispositions',
+            fn (Builder $d) => $d->where('to_user_id', $user->id)->whereNull('completed_at'),
+        )->whereNotIn('status', IncomingLetter::FINAL_STATUSES);
+        $pending = fn (Builder $query): Builder => $query->where('status', IncomingLetter::STATUS_DIAJUKAN);
+
+        $tabs = [];
+
+        if ($user->can('Create:IncomingLetter')) {
+            $tabs['perlu_verifikasi'] = Tab::make('Perlu Verifikasi')
+                ->icon('heroicon-m-inbox-arrow-down')
+                ->modifyQueryUsing($pending)
+                ->badge(fn () => $count($pending))
+                ->badgeColor('warning');
+        }
+
+        return $tabs + [
+            'disposisi_saya' => Tab::make('Disposisi untuk Saya')
+                ->icon('heroicon-m-user-circle')
+                ->modifyQueryUsing($myDisposition)
+                ->badge(fn () => $count($myDisposition))
+                ->badgeColor('danger'),
             'unit_saya' => Tab::make('Untuk Unit Saya')
                 ->icon('heroicon-m-inbox')
                 ->modifyQueryUsing($forUnit)
@@ -45,7 +66,7 @@ class ListIncomingLetters extends ListRecords
                 ->badge(fn () => $count(fn (Builder $q) => $q->where('forwarded_to', $user->id)->where('status', '!=', IncomingLetter::STATUS_SELESAI)))
                 ->badgeColor('info'),
             'belum_selesai' => Tab::make('Belum Selesai')
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', '!=', IncomingLetter::STATUS_SELESAI)),
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereNotIn('status', IncomingLetter::FINAL_STATUSES)),
             'selesai' => Tab::make('Selesai')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', IncomingLetter::STATUS_SELESAI)),
             'semua' => Tab::make('Semua'),
@@ -55,7 +76,16 @@ class ListIncomingLetters extends ListRecords
     /** Ada surat untuk unit user → buka tab itu, selain itu "Semua". */
     public function getDefaultActiveTab(): string|int|null
     {
-        $unitId = Auth::user()?->unit_id;
+        /** @var User|null $user */
+        $user = Auth::user();
+        $unitId = $user?->unit_id;
+
+        if ($user && IncomingLetterResource::myDispositionCount($user) > 0) {
+            return 'disposisi_saya';
+        }
+        if ($user?->can('Create:IncomingLetter') && IncomingLetter::query()->access()->where('status', IncomingLetter::STATUS_DIAJUKAN)->exists()) {
+            return 'perlu_verifikasi';
+        }
 
         return $unitId && IncomingLetter::query()->access()->where('unit_id', $unitId)->exists() ? 'unit_saya' : 'semua';
     }
