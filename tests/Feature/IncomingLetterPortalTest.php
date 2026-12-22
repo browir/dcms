@@ -229,6 +229,21 @@ class IncomingLetterPortalTest extends TestCase
             ->assertOk()->assertSee('Timeline');
     }
 
+    /** Akun pengirim hanya melihat menu surat masuk (Surat Saya, Panduan, Profil); fitur DCMS lain tertutup. */
+    public function test_akun_pengirim_hanya_punya_menu_surat_masuk(): void
+    {
+        $html = $this->actingAs($this->sender)->get('/portal/surat')->assertOk()->getContent();
+
+        preg_match_all('#href="'.preg_quote(url('/'), '#').'(/[^"]*)"#', $html, $m);
+        $paths = collect($m[1])->reject(fn (string $p) => preg_match('#^/(branding|fonts|css|js|vendor|build)/#', $p))->unique()->sort()->values()->all();
+
+        $this->assertSame(['/portal', '/portal/panduan', '/portal/profile', '/portal/surat', '/portal/surat/kirim'], $paths);
+
+        foreach (['/admin', '/admin/documents', '/admin/meetings', '/admin/surat-masuk', '/admin/users', '/admin/pengirim-eksternal'] as $url) {
+            $this->actingAs($this->sender)->get($url)->assertForbidden();
+        }
+    }
+
     public function test_sekre_membuat_akun_pengirim_terkunci_ke_perusahaannya(): void
     {
         Filament::setCurrentPanel(Filament::getPanel('admin'));
