@@ -216,7 +216,10 @@ class IncomingLetterPortalTest extends TestCase
             ->assertOk()
             ->assertSee('Masuk ke portal')
             ->assertSee('Belum punya akun?')
-            ->assertSee('Cara mengirim surat lewat portal');
+            ->assertSee('Cara mengirim surat lewat portal')
+            ->assertDontSee('Masuk lewat halaman pegawai')
+            // Spinner tersembunyi sampai tombol diklik (tidak ada display inline pada elemen loading).
+            ->assertSee('class="pl-loading" wire:loading.inline-flex', false);
 
         // Pengirim: login berhasil lewat form baru.
         Filament::setCurrentPanel(Filament::getPanel('portal'));

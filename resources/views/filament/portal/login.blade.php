@@ -48,6 +48,7 @@
         .pl-submit:active { transform: translateY(1px); }
         .pl-submit:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
         .pl-submit[disabled] { opacity: .75; cursor: progress; }
+        .pl-loading { display: none; align-items: center; gap: 8px; }
         .pl-spin { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.5); border-top-color: #fff; border-radius: 99px; animation: pl-spin .7s linear infinite; }
         @keyframes pl-spin { to { transform: rotate(360deg); } }
 
@@ -63,9 +64,6 @@
         .pl-chev { transition: transform .15s; }
         .pl-how ol { margin: 0; padding: 0 16px 14px 34px; font-size: 13px; color: #475569; line-height: 1.7; }
 
-        .pl-staff { margin-top: 18px; text-align: center; font-size: 12.8px; color: #64748b; }
-        .pl-staff a { color: #2563eb; font-weight: 600; text-decoration: none; }
-        .pl-staff a:hover { text-decoration: underline; }
         @media (prefers-reduced-motion: reduce) { .pl-spin { animation: none; } }
     </style>
 
@@ -110,7 +108,8 @@
 
                 <button type="submit" class="pl-submit" wire:loading.attr="disabled" wire:target="authenticate">
                     <span wire:loading.remove wire:target="authenticate">Masuk</span>
-                    <span wire:loading wire:target="authenticate" style="display:inline-flex;align-items:center;gap:8px;"><span class="pl-spin"></span> Memproses…</span>
+                    {{-- Tersembunyi (CSS .pl-loading) sampai Livewire memproses login; jangan beri style display inline di sini. --}}
+                    <span class="pl-loading" wire:loading.inline-flex wire:target="authenticate"><span class="pl-spin"></span> Memproses…</span>
                 </button>
             </form>
 
@@ -132,8 +131,6 @@
                     <li>Jika surat dikembalikan, perbaiki lalu klik <b>Ajukan Ulang</b>.</li>
                 </ol>
             </details>
-
-            <p class="pl-staff">Pegawai internal? <a href="{{ url('/admin/login') }}">Masuk lewat halaman pegawai →</a></p>
         </div>
     </main>
 </div>
