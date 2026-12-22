@@ -16,7 +16,16 @@ class ManageExternalSenders extends ManageRecords
 
     protected function getHeaderActions(): array
     {
+        $portal = url('/portal');
+
         return [
+            \Filament\Actions\Action::make('copy_portal_link')
+                ->label('Salin Link Portal')
+                ->icon('heroicon-m-link')
+                ->color('gray')
+                ->extraAttributes([
+                    'x-on:click.prevent' => 'navigator.clipboard.writeText('.json_encode($portal).').then(() => new FilamentNotification().title('.json_encode('Link portal disalin: '.$portal).').success().send())',
+                ]),
             CreateAction::make()
                 ->label('Buat Akun')
                 ->icon('heroicon-m-user-plus')

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\IncomingLetters\Pages;
 
+use App\Filament\Admin\Resources\ExternalSenders\ExternalSenderResource;
 use App\Filament\Admin\Resources\IncomingLetters\IncomingLetterResource;
 use App\Models\IncomingLetter;
 use App\Models\User;
@@ -20,6 +21,13 @@ class ListIncomingLetters extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            // Khusus sekretariat: langsung buka form buat akun pengirim eksternal (?action=create).
+            \Filament\Actions\Action::make('buat_akun_pengirim')
+                ->label('Buat Akun Pengirim')
+                ->icon('heroicon-m-user-plus')
+                ->color('gray')
+                ->visible(fn (): bool => ExternalSenderResource::canCreate())
+                ->url(fn (): string => ExternalSenderResource::getUrl('index', ['action' => 'create'])),
             CreateAction::make()
                 ->label('Catat Surat Masuk')
                 ->icon('heroicon-m-plus'),

@@ -244,6 +244,25 @@ class IncomingLetterPortalTest extends TestCase
         }
     }
 
+    public function test_tombol_buat_akun_pengirim_hanya_untuk_sekre(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $this->actingAs($this->secretary);
+        Livewire::test(\App\Filament\Admin\Resources\IncomingLetters\Pages\ListIncomingLetters::class)
+            ->assertActionVisible('buat_akun_pengirim')
+            ->assertActionHasUrl('buat_akun_pengirim', \App\Filament\Admin\Resources\ExternalSenders\ExternalSenderResource::getUrl('index', ['action' => 'create']));
+
+        // ?action=create: halaman terbuka dan form "Buat Akun" dibuka otomatis oleh Filament di browser.
+        $this->get(\App\Filament\Admin\Resources\ExternalSenders\ExternalSenderResource::getUrl('index', ['action' => 'create']))
+            ->assertOk()
+            ->assertSee('Salin Link Portal');
+
+        $this->actingAs($this->pic);
+        Livewire::test(\App\Filament\Admin\Resources\IncomingLetters\Pages\ListIncomingLetters::class)
+            ->assertActionHidden('buat_akun_pengirim');
+    }
+
     public function test_sekre_membuat_akun_pengirim_terkunci_ke_perusahaannya(): void
     {
         Filament::setCurrentPanel(Filament::getPanel('admin'));
