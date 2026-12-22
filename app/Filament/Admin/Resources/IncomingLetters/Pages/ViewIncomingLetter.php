@@ -246,6 +246,11 @@ class ViewIncomingLetter extends ViewRecord
                     $this->done('Surat masuk ditandai selesai');
                 }),
 
+            \App\Support\PanduanSuratMasukAction::make(
+                \App\Support\PanduanSuratMasukAction::INTERNAL,
+                \App\Filament\Admin\Pages\PanduanSuratMasuk::getUrl(),
+            )->iconButton()->tooltip('Panduan Surat Masuk'),
+
             ActionGroup::make([
                 /* ── Teruskan ke orang (Disposisi Manual) ── */
                 Action::make('forward')

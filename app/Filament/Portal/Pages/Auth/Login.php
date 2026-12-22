@@ -14,6 +14,8 @@ use Illuminate\Validation\ValidationException;
  */
 class Login extends BaseLogin
 {
+    protected string $view = 'filament.portal.login';
+
     public function getHeading(): string|Htmlable
     {
         return 'Portal Pengirim Surat';
@@ -28,6 +30,8 @@ class Login extends BaseLogin
     {
         return TextInput::make('login')
             ->label('Nama pengguna / Email')
+            ->placeholder('contoh: ext-dinkes')
+            ->prefixIcon('heroicon-o-user')
             ->required()
             ->autocomplete()
             ->autofocus();

@@ -39,16 +39,24 @@ class IncomingLetterWorkflow
         IncomingLetter::STATUS_DIPROSES,
     ];
 
-    /** Pengirim eksternal mengupload surat (status diajukan). Sekre perusahaannya diberi tahu. */
+    /**
+     * Pengirim eksternal mengupload surat (status diajukan) ke perusahaan tujuan pilihannya
+     * (harus termasuk allowed_company_ids akun). Sekre perusahaan tujuan diberi tahu.
+     */
     public function submit(User $sender, array $data): IncomingLetter
     {
-        abort_unless($sender->is_external && $sender->company_id, 403);
+        abort_unless($sender->is_external, 403);
 
-        return DB::transaction(function () use ($sender, $data): IncomingLetter {
+        $companyId = isset($data['company_id']) ? (int) $data['company_id'] : null;
+        if (! $sender->canSendLetterTo($companyId)) {
+            throw ValidationException::withMessages(['company_id' => 'Akun Anda tidak diizinkan mengirim surat ke perusahaan ini.']);
+        }
+
+        return DB::transaction(function () use ($sender, $data, $companyId): IncomingLetter {
             $letter = IncomingLetter::create([
                 ...collect($data)->only(['nomor_surat', 'tanggal_surat', 'perihal', 'ringkasan', 'sifat', 'file_path'])->all(),
                 'pengirim' => $sender->instansi ?: $sender->name,
-                'company_id' => $sender->company_id,
+                'company_id' => $companyId,
                 'source' => IncomingLetter::SOURCE_PORTAL,
                 'submitted_by' => $sender->id,
             ]);

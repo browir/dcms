@@ -23,6 +23,8 @@ class ViewLetter extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            \App\Support\PanduanSuratMasukAction::make(\App\Support\PanduanSuratMasukAction::EXTERNAL, \App\Filament\Portal\Pages\Panduan::getUrl())
+                ->iconButton()->tooltip('Panduan'),
             Action::make('file')
                 ->label('Lihat File')
                 ->icon('heroicon-m-paper-clip')

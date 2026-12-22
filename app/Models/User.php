@@ -39,6 +39,7 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
         'is_active',
         'is_external',
         'instansi',
+        'allowed_company_ids',
         'two_factor_enabled',
         'two_factor_enabled_at',
         'two_factor_type',
@@ -126,6 +127,7 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
         'password'               => 'hashed',
         'is_active'              => 'boolean',
         'is_external'            => 'boolean',
+        'allowed_company_ids'    => 'array',
         'company_id'             => 'integer',
         'department_id'          => 'integer',
         'unit_id'                => 'integer',
@@ -195,6 +197,26 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
     /**
      * Filament Panel Access
      */
+    /**
+     * Perusahaan tujuan surat yang boleh dipilih pengirim eksternal (id => nama).
+     * allowed_company_ids kosong/NULL = semua perusahaan.
+     */
+    public function sendableCompanyOptions(): array
+    {
+        $allowed = array_filter(array_map('intval', $this->allowed_company_ids ?? []));
+
+        return Company::query()
+            ->when($allowed, fn ($q) => $q->whereIn('id', $allowed))
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
+    }
+
+    public function canSendLetterTo(?int $companyId): bool
+    {
+        return $companyId !== null && array_key_exists($companyId, $this->sendableCompanyOptions());
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         // Pengirim surat eksternal hanya boleh ke portal; user internal tidak ke portal.

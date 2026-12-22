@@ -21,6 +21,10 @@ class ListIncomingLetters extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            \App\Support\PanduanSuratMasukAction::make(
+                \App\Support\PanduanSuratMasukAction::INTERNAL,
+                \App\Filament\Admin\Pages\PanduanSuratMasuk::getUrl(),
+            ),
             // Khusus sekretariat: langsung buka form buat akun pengirim eksternal (?action=create).
             \Filament\Actions\Action::make('buat_akun_pengirim')
                 ->label('Buat Akun Pengirim')

@@ -95,6 +95,7 @@ class IncomingLetterPortalTest extends TestCase
 
         Livewire::test(CreateLetter::class)
             ->fillForm([
+                'company_id' => $this->company->id,
                 'nomor_surat' => '445/1/DINKES/2026',
                 'tanggal_surat' => '2026-12-20',
                 'perihal' => 'Permohonan data akreditasi',
@@ -183,6 +184,62 @@ class IncomingLetterPortalTest extends TestCase
         $workflow->assignPic($letter->fresh(), $this->director, [$otherStaff->id]);
     }
 
+    /** Satu akun bisa mengirim ke beberapa perusahaan (induk/anak), dibatasi "Boleh mengirim ke". */
+    public function test_pengirim_bisa_kirim_ke_beberapa_perusahaan_sesuai_izin(): void
+    {
+        $workflow = app(IncomingLetterWorkflow::class);
+        $third = Company::create(['name' => 'RSU Barabai', 'code' => 'RSUBB', 'kode_surat' => 'RSUBB']);
+        $otherSecretary = $this->user('sekre2', 'sekretariat', company: $this->otherCompany);
+        $data = ['nomor_surat' => '1', 'tanggal_surat' => '2026-12-20', 'perihal' => 'Uji', 'sifat' => 'biasa'];
+
+        // Tanpa batasan: semua perusahaan.
+        $this->assertCount(3, $this->sender->sendableCompanyOptions());
+
+        // Dibatasi ke induk + RSU Banjarbaru.
+        $this->sender->forceFill(['allowed_company_ids' => [$this->company->id, $this->otherCompany->id]])->save();
+        $this->assertEqualsCanonicalizing([$this->company->id, $this->otherCompany->id], array_keys($this->sender->fresh()->sendableCompanyOptions()));
+
+        $letter = $workflow->submit($this->sender->fresh(), [...$data, 'company_id' => $this->otherCompany->id]);
+        $this->assertSame($this->otherCompany->id, $letter->company_id);
+        // Sekre perusahaan tujuan yang diberi tahu & bisa memproses, bukan sekre perusahaan pengelola akun.
+        Notification::assertSentTo($otherSecretary, IncomingLetterWorkflowNotification::class);
+        $this->assertTrue($otherSecretary->can('view', $letter));
+        $this->assertFalse($this->secretary->can('view', $letter));
+
+        $this->expectException(ValidationException::class);
+        $workflow->submit($this->sender->fresh(), [...$data, 'company_id' => $third->id]);
+    }
+
+    public function test_halaman_login_portal_dan_tombol_panduan(): void
+    {
+        $this->get('/portal/login')
+            ->assertOk()
+            ->assertSee('Masuk ke portal')
+            ->assertSee('Belum punya akun?')
+            ->assertSee('Cara mengirim surat lewat portal');
+
+        // Pengirim: login berhasil lewat form baru.
+        Filament::setCurrentPanel(Filament::getPanel('portal'));
+        Livewire::test(\App\Filament\Portal\Pages\Auth\Login::class)
+            ->fillForm(['login' => 'ext-dinkes', 'password' => 'password'])
+            ->call('authenticate')
+            ->assertHasNoFormErrors();
+        $this->assertAuthenticatedAs($this->sender);
+
+        // Tombol Panduan (panel samping) di halaman Surat Masuk portal & admin.
+        Livewire::test(\App\Filament\Portal\Resources\Letters\Pages\ListLetters::class)
+            ->assertActionVisible('panduan')
+            ->mountAction('panduan')
+            ->assertActionMounted('panduan');
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->secretary);
+        Livewire::test(\App\Filament\Admin\Resources\IncomingLetters\Pages\ListIncomingLetters::class)
+            ->assertActionVisible('panduan')
+            ->mountAction('panduan')
+            ->assertActionMounted('panduan');
+    }
+
     public function test_status_tidak_valid_ditolak(): void
     {
         $letter = $this->submit();
@@ -268,7 +325,7 @@ class IncomingLetterPortalTest extends TestCase
             ->assertActionHidden('buat_akun_pengirim');
     }
 
-    public function test_sekre_membuat_akun_pengirim_terkunci_ke_perusahaannya(): void
+    public function test_sekre_membuat_akun_pengirim_dikelola_perusahaannya(): void
     {
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->actingAs($this->secretary);

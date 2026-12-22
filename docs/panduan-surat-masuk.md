@@ -35,10 +35,11 @@ Setiap langkah tercatat di **Timeline**. Pengirim bisa melihat posisi suratnya d
 ## 2. Pengirim surat (pihak luar)
 
 1. **Hubungi sekretariat** untuk dibuatkan akun. Anda akan menerima alamat portal, nama pengguna, dan kata sandi.
-   Akun terhubung ke **satu perusahaan tujuan**.
+   Satu akun bisa dipakai mengirim ke **beberapa perusahaan** (induk maupun anak perusahaan) yang diizinkan sekretariat.
 2. Buka alamat portal (`https://<alamat-dcms>/portal`), lalu masuk dengan nama pengguna atau email dan kata sandi.
    Ganti kata sandi lewat menu profil di pojok kanan atas.
 3. Buka **Surat Saya**, klik **Kirim Surat**, lalu isi:
+   - **Ditujukan ke**: perusahaan tujuan surat. Surat langsung masuk ke sekretariat perusahaan itu.
    - Nomor surat, tanggal surat, perihal, sifat
    - Ringkasan isi (opsional)
    - File surat: PDF, JPG, atau PNG, maksimal 10 MB
@@ -60,7 +61,9 @@ Hanya untuk pegawai yang punya izin mencatat surat masuk (`Create:IncomingLetter
 1. Buka menu **Dokumen → Pengirim Eksternal**, klik **Buat Akun**.
 2. Isi nama kontak, instansi, email (untuk notifikasi), No. WhatsApp, dan nama pengguna.
    Kata sandi terisi otomatis dan bisa diubah.
-3. Perusahaan tujuan otomatis diisi perusahaan Anda. Akun **terkunci** ke perusahaan ini.
+3. Di **Boleh mengirim ke**, pilih perusahaan yang boleh dituju pengirim (induk/anak perusahaan).
+   Kosongkan jika pengirim boleh mengirim ke semua perusahaan.
+   **Dikelola oleh** otomatis diisi perusahaan Anda: sekretariat perusahaan ini yang mengurus akun tersebut.
 4. Setelah disimpan, muncul kotak berisi alamat portal, nama pengguna, dan kata sandi.
    **Salin dan kirimkan ke pengirim.** Kata sandi hanya ditampilkan sekali.
 5. Untuk memblokir akun, klik **Nonaktifkan**. Untuk mengganti kata sandi, klik **Edit**.
@@ -117,4 +120,4 @@ Hanya untuk pegawai yang punya izin mencatat surat masuk (`Create:IncomingLetter
 
 - **Kenapa nomor agenda belum ada?** Nomor agenda baru terbit setelah sekretariat menerima surat.
 - **Lupa kata sandi?** Pengirim menghubungi sekretariat. Sekretariat mengganti kata sandi lewat **Pengirim Eksternal → Edit**.
-- **Pengirim ingin mengirim ke perusahaan lain?** Sekretariat perusahaan tersebut membuatkan akun terpisah (dengan email dan nama pengguna berbeda), karena satu akun terkunci ke satu perusahaan.
+- **Perusahaan yang dituju tidak ada di pilihan "Ditujukan ke"?** Sekretariat pengelola akun menambahkannya di **Pengirim Eksternal → Edit → Boleh mengirim ke**.

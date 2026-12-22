@@ -28,7 +28,8 @@ use UnitEnum;
 
 /**
  * Akun pengirim surat eksternal, dibuat sekretariat (pemegang izin Create:IncomingLetter).
- * Akun dikunci ke satu perusahaan dan hanya bisa login ke /portal.
+ * Akun bisa mengirim ke beberapa perusahaan (allowed_company_ids, kosong = semua); company_id =
+ * perusahaan pengelola akun. Hanya bisa login ke /portal.
  */
 class ExternalSenderResource extends Resource
 {
@@ -107,14 +108,22 @@ class ExternalSenderResource extends Resource
                 ->helperText(fn (string $operation): string => $operation === 'create'
                     ? 'Sampaikan nama pengguna & kata sandi ini ke pengirim.'
                     : 'Kosongkan bila tidak diganti.'),
+            Select::make('allowed_company_ids')
+                ->label('Boleh mengirim ke')
+                ->multiple()
+                ->options(fn (): array => Company::query()->orderBy('name')->pluck('name', 'id')->all())
+                ->placeholder('Semua perusahaan')
+                ->native(false)
+                ->helperText('Pilih perusahaan tujuan (induk/anak perusahaan). Kosongkan = boleh ke semua perusahaan. Pengirim memilih tujuan saat upload.')
+                ->columnSpanFull(),
             Select::make('company_id')
-                ->label('Perusahaan Tujuan')
+                ->label('Dikelola oleh')
                 ->options(fn (): array => Company::query()->orderBy('name')->pluck('name', 'id')->all())
                 ->default(fn (): ?int => self::actor()?->company_id)
                 ->disabled(fn (): bool => ! self::isGlobal())
                 ->dehydrated()
                 ->required()
-                ->helperText('Akun dikunci ke satu perusahaan: semua surat dari akun ini masuk ke perusahaan ini.'),
+                ->helperText('Sekretariat perusahaan ini yang mengurus akun (reset kata sandi, nonaktifkan).'),
             Toggle::make('is_active')->label('Aktif')->default(true)->inline(false),
         ]);
     }
@@ -127,7 +136,13 @@ class ExternalSenderResource extends Resource
                 TextColumn::make('name')->label('Nama')->description(fn (User $r): ?string => $r->instansi)->searchable(['name', 'instansi', 'email', 'username']),
                 TextColumn::make('username')->label('Pengguna')->fontFamily('mono')->visibleFrom('md'),
                 TextColumn::make('email')->label('Email')->visibleFrom('lg'),
-                TextColumn::make('company.name')->label('Perusahaan')->visibleFrom('md'),
+                TextColumn::make('allowed_company_ids')->label('Boleh mengirim ke')
+                    ->state(fn (User $r): string => blank($r->allowed_company_ids)
+                        ? 'Semua perusahaan'
+                        : Company::query()->whereIn('id', $r->allowed_company_ids)->orderBy('name')->pluck('name')->join(', '))
+                    ->wrap()
+                    ->visibleFrom('md'),
+                TextColumn::make('company.name')->label('Dikelola oleh')->visibleFrom('lg'),
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
             ])
             ->recordActions([
@@ -154,6 +169,9 @@ class ExternalSenderResource extends Resource
         if (! self::isGlobal()) {
             $data['company_id'] = self::actor()?->company_id;
         }
+        // Kosong = semua perusahaan (disimpan NULL).
+        $allowed = array_values(array_filter(array_map('intval', $data['allowed_company_ids'] ?? [])));
+        $data['allowed_company_ids'] = $allowed ?: null;
         $data['is_external'] = true;
         $data['department_id'] = null;
         $data['unit_id'] = null;

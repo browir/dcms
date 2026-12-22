@@ -31,12 +31,15 @@ class PortalPanelProvider extends PanelProvider
             ->login(Login::class)
             ->profile(isSimple: false)
             ->brandName('Portal Surat DCMS')
+            ->brandLogo(\App\Support\Branding::logoUrl())
+            ->brandLogoHeight('2.25rem')
             ->favicon(\App\Support\Branding::logoUrl())
             ->topNavigation()
             ->darkMode(false)
             ->databaseNotifications()
             ->colors([
-                'primary' => Color::Emerald,
+                // Biru, serasi dengan panel admin DCMS.
+                'primary' => Color::Blue,
                 'danger' => Color::Rose,
                 'warning' => Color::Amber,
                 'success' => Color::Green,

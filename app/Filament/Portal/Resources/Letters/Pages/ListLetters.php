@@ -15,6 +15,7 @@ class ListLetters extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            \App\Support\PanduanSuratMasukAction::make(\App\Support\PanduanSuratMasukAction::EXTERNAL, \App\Filament\Portal\Pages\Panduan::getUrl()),
             CreateAction::make()->label('Kirim Surat')->icon('heroicon-m-arrow-up-tray'),
         ];
     }

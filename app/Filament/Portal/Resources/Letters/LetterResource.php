@@ -12,7 +12,6 @@ use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -58,7 +57,7 @@ class LetterResource extends Resource
     {
         /** @var User|null $user */
         $user = Auth::user();
-        $external = (bool) ($user?->is_external && $user->company_id);
+        $external = (bool) $user?->is_external;
 
         $allowed = match ($action) {
             'viewAny', 'create' => $external,
@@ -99,9 +98,18 @@ class LetterResource extends Resource
                 ->columns(2)
                 ->columnSpanFull()
                 ->schema([
-                    Placeholder::make('tujuan')
+                    Select::make('company_id')
                         ->label('Ditujukan ke')
-                        ->content(fn (): string => Auth::user()?->company?->name ?? '—')
+                        ->helperText('Pilih perusahaan tujuan surat (induk atau anak perusahaan).')
+                        ->options(fn (): array => Auth::user()?->sendableCompanyOptions() ?? [])
+                        ->default(function (): ?int {
+                            $options = Auth::user()?->sendableCompanyOptions() ?? [];
+
+                            return count($options) === 1 ? (int) array_key_first($options) : null;
+                        })
+                        ->searchable()
+                        ->native(false)
+                        ->required()
                         ->columnSpanFull(),
                     ...self::letterFields(),
                 ]),

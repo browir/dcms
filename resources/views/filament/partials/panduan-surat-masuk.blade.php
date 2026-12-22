@@ -176,7 +176,7 @@
     <div x-show="tab === 'eksternal'">
         <x-panduan.step n="1" title="Minta akun ke sekretariat, lalu masuk portal">
             Hubungi sekretariat untuk dibuatkan akun. Anda akan menerima <b>alamat portal</b> (<code>{{ $portal }}</code>), <b>nama pengguna</b>, dan <b>kata sandi</b>.
-            Masukkan keduanya, lalu klik <span class="pg-kbd">Masuk</span>. Akun Anda terhubung ke satu perusahaan tujuan.
+            Masukkan keduanya, lalu klik <span class="pg-kbd">Masuk</span>. Satu akun bisa dipakai mengirim ke beberapa perusahaan (induk maupun anak perusahaan).
             <x-slot:mock>
                 <x-panduan.screen url="/portal/login">
                     <div style="max-width:220px;margin:6px auto;" class="pg-panel">
@@ -212,14 +212,19 @@
             </x-slot:mock>
         </x-panduan.step>
 
-        <x-panduan.step n="3" title="Isi data surat dan upload file">
-            Isi <b>nomor surat</b>, <b>tanggal</b>, <b>perihal</b>, dan <b>sifat</b>. Ringkasan boleh dikosongkan.
+        <x-panduan.step n="3" title="Pilih perusahaan tujuan, isi data, upload file">
+            Pilih <b>Ditujukan ke</b>: perusahaan induk atau anak perusahaan yang dituju. Surat langsung masuk ke sekretariat perusahaan itu.
+            Lalu isi <b>nomor surat</b>, <b>tanggal</b>, <b>perihal</b>, dan <b>sifat</b>. Ringkasan boleh dikosongkan.
             Tarik file ke kotak upload (PDF/JPG/PNG, maks. 10 MB), lalu klik <span class="pg-kbd">Buat</span>.
             <x-slot:mock>
                 <x-panduan.screen url="/portal/surat/kirim" :nav="['Surat Saya', 'Panduan']" active="Surat Saya">
                     <div class="pg-title" style="margin-bottom:8px;">Kirim Surat</div>
                     <div class="pg-panel">
-                        <div class="pg-muted" style="margin-bottom:6px;">Ditujukan ke: <b style="color:#111827">PT Syifa Global Group</b></div>
+                        <div class="pg-field" style="position:relative;margin-top:16px;">
+                            <span class="pg-call down" style="top:-24px;left:8px;">Pilih perusahaan tujuan</span>
+                            <div class="pg-label">Ditujukan ke *</div>
+                            <div class="pg-input pg-hl">RSU Syifa Medika Banjarbaru ▾</div>
+                        </div>
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                             <div class="pg-field"><div class="pg-label">Nomor Surat *</div><div class="pg-input">445/12/DINKES/2026</div></div>
                             <div class="pg-field"><div class="pg-label">Tanggal Surat *</div><div class="pg-input">20 Des 2026</div></div>
@@ -301,7 +306,7 @@
         <x-panduan.step n="1" title="Buat akun pengirim">
             Buka menu <b>Dokumen → Pengirim Eksternal</b>, klik <span class="pg-kbd">Buat Akun</span>.
             Isi nama kontak, instansi, email, No. WhatsApp, dan nama pengguna. Kata sandi terisi otomatis.
-            Perusahaan tujuan terkunci ke perusahaan Anda.
+            Di <b>Boleh mengirim ke</b>, pilih perusahaan yang boleh dituju pengirim. Kosongkan jika boleh ke semua perusahaan.
             <x-slot:mock>
                 <x-panduan.screen url="/admin/pengirim-eksternal" :nav="['Dokumen', 'Rapat', 'Pengaturan']" active="Dokumen">
                     <div class="pg-row-head">
@@ -588,7 +593,7 @@
             <li><b>Kenapa nomor agenda belum ada?</b> Nomor agenda baru terbit setelah sekretariat menerima surat.</li>
             <li><b>Lupa kata sandi?</b> Pengirim menghubungi sekretariat. Sekretariat mengganti kata sandi lewat <b>Pengirim Eksternal → Edit</b>.</li>
             <li><b>Pengirim tidak bisa login di halaman admin?</b> Memang begitu. Akun pengirim hanya bisa login di <code>{{ $portal }}</code>.</li>
-            <li><b>Ingin mengirim ke perusahaan lain?</b> Sekretariat perusahaan tersebut membuatkan akun terpisah (email dan nama pengguna berbeda).</li>
+            <li><b>Perusahaan yang dituju tidak ada di pilihan "Ditujukan ke"?</b> Hubungi sekretariat untuk menambahkannya di <b>Boleh mengirim ke</b> pada akun Anda.</li>
         </ul>
     </div>
 @endif
