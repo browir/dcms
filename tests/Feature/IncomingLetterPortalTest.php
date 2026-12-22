@@ -256,7 +256,12 @@ class IncomingLetterPortalTest extends TestCase
         // ?action=create: halaman terbuka dan form "Buat Akun" dibuka otomatis oleh Filament di browser.
         $this->get(\App\Filament\Admin\Resources\ExternalSenders\ExternalSenderResource::getUrl('index', ['action' => 'create']))
             ->assertOk()
-            ->assertSee('Salin Link Portal');
+            ->assertSee('Salin Link Portal')
+            ->assertDontSee('Link portal disalin');
+
+        Livewire::test(ManageExternalSenders::class)
+            ->mountAction('copy_portal_link')
+            ->assertActionMounted('copy_portal_link');
 
         $this->actingAs($this->pic);
         Livewire::test(\App\Filament\Admin\Resources\IncomingLetters\Pages\ListIncomingLetters::class)

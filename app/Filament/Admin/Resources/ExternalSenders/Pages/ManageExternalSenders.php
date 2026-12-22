@@ -23,9 +23,21 @@ class ManageExternalSenders extends ManageRecords
                 ->label('Salin Link Portal')
                 ->icon('heroicon-m-link')
                 ->color('gray')
-                ->extraAttributes([
-                    'x-on:click.prevent' => 'navigator.clipboard.writeText('.json_encode($portal).').then(() => new FilamentNotification().title('.json_encode('Link portal disalin: '.$portal).').success().send())',
-                ]),
+                ->modalHeading('Link Portal Pengirim')
+                ->modalDescription('Kirim link ini ke pengirim bersama nama pengguna dan kata sandinya.')
+                ->modalWidth('lg')
+                ->schema([
+                    \Filament\Infolists\Components\TextEntry::make('portal_link')
+                        ->label('Alamat login portal')
+                        ->state($portal)
+                        ->fontFamily('mono')
+                        ->weight('bold')
+                        ->copyable()
+                        ->copyMessage('Link disalin')
+                        ->helperText('Klik link di atas untuk menyalin.'),
+                ])
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel('Tutup'),
             CreateAction::make()
                 ->label('Buat Akun')
                 ->icon('heroicon-m-user-plus')
