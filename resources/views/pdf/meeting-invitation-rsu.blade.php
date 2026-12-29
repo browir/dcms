@@ -31,10 +31,11 @@
     <tr><td style="width: 25%; border: none; vertical-align: top;"><strong>Acara</strong></td><td style="border: none;">: {!! nl2br(e($acara)) !!}</td></tr>
 </tbody></table>
 <p>Demikian undangan ini kami sampaikan, atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>
-<br>
+<p style="font-size: 9.5pt; font-style: italic;">Keterangan: Undangan ini dibuat melalui aplikasi DCMS.</p>
 <table class="letter-signature-table" style="width: 100%; border: none;"><tbody><tr>
     <td style="width: 58%; border: none;">&nbsp;</td>
-    <td class="letter-signature-block" style="width: 42%; border: none; text-align: left;">Hormat kami,<br><strong>{{ $jabatanPembuat ?? 'Penyelenggara' }},</strong><br><br><br><br><strong><u>{{ $signer?->name ?? '..........................' }}</u></strong>@if ($signer?->nip)<br>NIP. {{ $signer->nip }}@endif</td>
+    {{-- QR di dalam blok tanda tangan: DocumentConversionService mengosongkan sel kiri tabel ini. --}}
+    <td class="letter-signature-block" style="width: 42%; border: none; text-align: left;"><div style="position: relative;"><div style="position: absolute; left: -370px; top: 0; width: 240px;">@include('pdf.partials.meeting-qr', ['jenis' => 'undangan'])</div></div>Hormat kami,<br><strong>{{ $jabatanPembuat ?? 'Penyelenggara' }},</strong><br><br><br><br><strong><u>{{ $signer?->name ?? '..........................' }}</u></strong>@if ($signer?->nip)<br>NIP. {{ $signer->nip }}@endif</td>
 </tr></tbody></table>
 @if ($participants->isNotEmpty())
     <div style="page-break-before: always; break-before: page;"></div>

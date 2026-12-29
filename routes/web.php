@@ -5,6 +5,7 @@ use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\IncomingLetterFileController;
 use App\Http\Controllers\MeetingPdfController;
+use App\Http\Controllers\MeetingVerificationController;
 use App\Http\Controllers\NotulenController;
 use App\Http\Controllers\PushSubscriptionController;
 use Filament\Http\Middleware\Authenticate;
@@ -62,6 +63,14 @@ Route::get('/dokumen/file/{path}', [DocumentFileController::class, 'signed'])
 Route::get('/kegiatan/{agenda}/surat/unduh', [AgendaNoticeController::class, 'signed'])
     ->middleware('signed')
     ->name('kegiatan.surat.signed');
+
+// Verifikasi keaslian PDF rapat dari QR (tanpa login). Tanda tangan dicek di controller
+// supaya tautan tidak sah menampilkan halaman "tidak terverifikasi", bukan galat 403.
+Route::get('/verifikasi/rapat/{meeting}/{jenis}', MeetingVerificationController::class)
+    ->whereNumber('meeting')
+    ->whereIn('jenis', array_keys(MeetingVerificationController::JENIS))
+    ->middleware('throttle:60,1')
+    ->name('rapat.verifikasi');
 
 // Scan surat masuk: dipakai panel admin DAN portal pengirim eksternal, jadi memakai 'auth' biasa
 // (Authenticate Filament mengecek akses panel admin). Hak akses dicek IncomingLetterPolicy::view.

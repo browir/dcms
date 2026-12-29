@@ -32,7 +32,9 @@
         .tabel td.status { width: 60px; font-weight: bold; }
         .rekap { margin-top: 10px; }
         .rekap td { padding: 1px 12px 1px 0; }
-        .ttd { margin-top: 32px; width: 240px; margin-left: auto; text-align: left; }
+        .penutup { width: 100%; margin-top: 32px; }
+        .penutup td { vertical-align: top; }
+        .ttd { width: 240px; text-align: left; }
         .ttd .nama { margin-top: 64px; font-weight: bold; text-decoration: underline; }
         .footer { position: fixed; bottom: -36px; left: 0; right: 0; font-size: 8.5px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 4px; }
     </style>
@@ -94,14 +96,19 @@
         </tr>
     </table>
 
-    <div class="ttd">
+    <p style="font-style: italic;">Keterangan: Absensi ini dicatat melalui aplikasi DCMS.</p>
+
+    <table class="penutup"><tr>
+    <td>@include('pdf.partials.meeting-qr', ['jenis' => 'absensi'])</td>
+    <td class="ttd">
         <div>{{ ($start ?? now()->locale('id'))->isoFormat('D MMMM YYYY') }}</div>
         <div>Notulis,</div>
         <div class="nama">{{ $meeting->notulis?->name ?? '..........................' }}</div>
         @if ($meeting->notulis?->nip)
             <div>NIP {{ $meeting->notulis->nip }}</div>
         @endif
-    </div>
+    </td>
+    </tr></table>
 
     <div class="footer">
         Dokumen dibuat melalui DCMS · Daftar Hadir · dicetak {{ now()->locale('id')->isoFormat('D MMM YYYY HH.mm') }}

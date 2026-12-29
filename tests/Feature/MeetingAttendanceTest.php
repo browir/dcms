@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Filament\Admin\Resources\Meetings\Pages\ViewMeeting;
+use App\Http\Controllers\MeetingVerificationController;
 use App\Models\Company;
 use App\Models\Department;
 use App\Models\Meeting;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\DocumentConversionService;
 use App\Support\RoleAccess;
+use chillerlan\QRCode\QRCode;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -156,6 +159,77 @@ class MeetingAttendanceTest extends TestCase
         $umum = view('pdf.meeting-invitation', ['meeting' => $meeting])->render();
         $this->assertStringContainsString('<div>Kepegawaian</div>', $umum);
         $this->assertStringNotContainsString('<div>Sekretaris Banjarbaru</div>', $umum);
+    }
+
+    public function test_pdf_rapat_memuat_keterangan_dan_qr_dcms(): void
+    {
+        $keterangan = [
+            'pdf.meeting-attendance-rsu' => 'Absensi ini dicatat melalui aplikasi DCMS.',
+            'pdf.meeting-attendance' => 'Absensi ini dicatat melalui aplikasi DCMS.',
+            'pdf.meeting-invitation-rsu' => 'Undangan ini dibuat melalui aplikasi DCMS.',
+            'pdf.meeting-invitation' => 'Undangan ini dibuat melalui aplikasi DCMS.',
+        ];
+
+        foreach ($keterangan as $view => $teks) {
+            $html = view($view, ['meeting' => $this->meeting])->render();
+            if (str_ends_with($view, '-rsu')) {
+                // Pembangun surat RSU menulis ulang tabel tanda tangan; QR harus tetap ada.
+                $html = DocumentConversionService::normalizeDocumentTables(DocumentConversionService::alignSignatureBlockToRight($html));
+            }
+            $this->assertStringContainsString($teks, $html);
+
+            $this->assertStringNotContainsString('Pindai untuk', $html);
+            $this->assertSame(1, preg_match('#data:image/png;base64,([^"]+)" alt="QR DCMS"#', $html, $qr));
+            $this->assertSame(
+                MeetingVerificationController::url($this->meeting, str_contains($view, 'attendance') ? 'absensi' : 'undangan'),
+                (string) (new QRCode)->readFromBlob(base64_decode($qr[1])),
+            );
+        }
+    }
+
+    public function test_halaman_verifikasi_bisa_dibuka_tanpa_login(): void
+    {
+        foreach (['undangan' => 'Undangan Rapat', 'absensi' => 'Daftar Hadir Rapat'] as $jenis => $label) {
+            $this->get(MeetingVerificationController::url($this->meeting, $jenis))
+                ->assertOk()
+                ->assertSee('Dokumen Terverifikasi')
+                ->assertSee('Dokumen ini terbit dari aplikasi DCMS.')
+                ->assertSee($label)
+                ->assertSee('0001/G.2/RSUSM/XII/2026')
+                ->assertDontSee('Peserta Rapat')
+                ->assertDontSee('Rapat ini telah dibatalkan.');
+        }
+
+        $this->assertGuest();
+    }
+
+    public function test_halaman_verifikasi_menandai_rapat_dibatalkan(): void
+    {
+        $this->meeting->update(['status' => 'cancelled']);
+
+        $this->get(MeetingVerificationController::url($this->meeting, 'undangan'))
+            ->assertOk()
+            ->assertSee('Rapat ini telah dibatalkan.');
+    }
+
+    public function test_halaman_verifikasi_menolak_tautan_palsu_dan_rapat_terhapus(): void
+    {
+        $url = MeetingVerificationController::url($this->meeting, 'undangan');
+        $tidakSah = [
+            route('rapat.verifikasi', ['meeting' => $this->meeting->id, 'jenis' => 'undangan']),
+            str_replace('/undangan', '/absensi', $url),
+            str_replace("/{$this->meeting->id}/", '/999/', $url),
+        ];
+
+        foreach ($tidakSah as $tautan) {
+            $this->get($tautan)
+                ->assertNotFound()
+                ->assertSee('Dokumen Tidak Terverifikasi')
+                ->assertDontSee('Rapat Koordinasi');
+        }
+
+        $this->meeting->delete();
+        $this->get($url)->assertNotFound()->assertSee('Dokumen Tidak Terverifikasi');
     }
 
     public function test_hanya_rsu_banjarbaru_memakai_kop_rsu(): void

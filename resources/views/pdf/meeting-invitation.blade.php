@@ -36,7 +36,9 @@
         .kepada-list { margin: 0; padding-left: 16px; }
         .agenda { white-space: pre-line; }
         .isi p { margin: 0 0 8px; text-align: justify; }
-        .ttd { margin-top: 36px; width: 240px; margin-left: auto; text-align: left; }
+        .penutup { width: 100%; margin-top: 24px; }
+        .penutup td { vertical-align: top; }
+        .ttd { width: 240px; text-align: left; }
         .ttd .nama { margin-top: 64px; font-weight: bold; text-decoration: underline; }
         .page-break { page-break-before: always; }
         .tabel { width: 100%; border-collapse: collapse; margin-top: 10px; }
@@ -93,14 +95,19 @@
         <p>Mengingat pentingnya acara tersebut, kami mengharapkan kehadiran Bapak/Ibu tepat pada waktunya. Atas perhatian dan kehadirannya kami ucapkan terima kasih.</p>
     </div>
 
-    <div class="ttd">
+    <p style="font-style: italic;">Keterangan: Undangan ini dibuat melalui aplikasi DCMS.</p>
+
+    <table class="penutup"><tr>
+    <td>@include('pdf.partials.meeting-qr', ['jenis' => 'undangan'])</td>
+    <td class="ttd">
         <div>{{ $tanggalSurat }}</div>
         <div>{{ $jabatanPembuat ?? $meeting->company?->name }}</div>
         <div class="nama">{{ $meeting->creator?->name ?? '..........................' }}</div>
         @if ($meeting->creator?->nip)
             <div>NIP {{ $meeting->creator->nip }}</div>
         @endif
-    </div>
+    </td>
+    </tr></table>
 
     @if ($lampiran)
         <div class="page-break"></div>

@@ -56,7 +56,9 @@
     @endif
     Total: {{ $participants->count() }}
 </p>
+<p style="font-size: 9.5pt; font-style: italic;">Keterangan: Absensi ini dicatat melalui aplikasi DCMS.</p>
 <table class="letter-signature-table" style="width: 100%; border: none;"><tbody><tr>
     <td style="width: 58%; border: none;">&nbsp;</td>
-    <td class="letter-signature-block" style="width: 42%; border: none; text-align: left;">Banjarbaru, {{ ($start ?? now()->locale('id'))->isoFormat('D MMMM YYYY') }}<br><strong>Notulis,</strong><br><br><br><br><strong><u>{{ $notulis?->name ?? '..........................' }}</u></strong>@if ($notulis?->nip)<br>NIP. {{ $notulis->nip }}@endif</td>
+    {{-- QR di dalam blok tanda tangan: DocumentConversionService mengosongkan sel kiri tabel ini. --}}
+    <td class="letter-signature-block" style="width: 42%; border: none; text-align: left;"><div style="position: relative;"><div style="position: absolute; left: -370px; top: 0; width: 240px;">@include('pdf.partials.meeting-qr', ['jenis' => 'absensi'])</div></div>Banjarbaru, {{ ($start ?? now()->locale('id'))->isoFormat('D MMMM YYYY') }}<br><strong>Notulis,</strong><br><br><br><br><strong><u>{{ $notulis?->name ?? '..........................' }}</u></strong>@if ($notulis?->nip)<br>NIP. {{ $notulis->nip }}@endif</td>
 </tr></tbody></table>
