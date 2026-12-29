@@ -144,6 +144,20 @@ class MeetingAttendanceTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
     }
 
+    public function test_jabatan_penanda_tangan_undangan_mengikuti_unit_pembuat_rapat(): void
+    {
+        $sekretaris = Unit::create(['name' => 'Sekretaris Banjarbaru', 'prefix' => '3', 'department_id' => $this->unit->department_id]);
+        $this->meeting->update(['unit_id' => $sekretaris->id]);
+        $meeting = $this->meeting->fresh();
+
+        $rsu = view('pdf.meeting-invitation-rsu', ['meeting' => $meeting])->render();
+        $this->assertStringContainsString('Hormat kami,<br><strong>Kepegawaian,</strong>', $rsu);
+
+        $umum = view('pdf.meeting-invitation', ['meeting' => $meeting])->render();
+        $this->assertStringContainsString('<div>Kepegawaian</div>', $umum);
+        $this->assertStringNotContainsString('<div>Sekretaris Banjarbaru</div>', $umum);
+    }
+
     public function test_hanya_rsu_banjarbaru_memakai_kop_rsu(): void
     {
         $this->assertTrue($this->company->usesRsuLetterhead());

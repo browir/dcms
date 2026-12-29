@@ -13,6 +13,7 @@
     $agendaText = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '</li>'], "\n", (string) $meeting->agenda)));
     $acara = $agendaText !== '' ? $agendaText : $meeting->title;
     $penyelenggara = collect([$meeting->unit?->name, $meeting->department?->name])->filter()->first();
+    $jabatanPembuat = $meeting->creator?->unit?->name ?? $meeting->creator?->department?->name ?? $penyelenggara;
     $signer = $meeting->creator;
 @endphp
 <table class="letter-meta-table" style="width: 100%; border: none;"><tbody><tr>
@@ -33,7 +34,7 @@
 <br>
 <table class="letter-signature-table" style="width: 100%; border: none;"><tbody><tr>
     <td style="width: 58%; border: none;">&nbsp;</td>
-    <td class="letter-signature-block" style="width: 42%; border: none; text-align: left;">Hormat kami,<br><strong>{{ $penyelenggara ?? 'Penyelenggara' }},</strong><br><br><br><br><strong><u>{{ $signer?->name ?? '..........................' }}</u></strong>@if ($signer?->nip)<br>NIP. {{ $signer->nip }}@endif</td>
+    <td class="letter-signature-block" style="width: 42%; border: none; text-align: left;">Hormat kami,<br><strong>{{ $jabatanPembuat ?? 'Penyelenggara' }},</strong><br><br><br><br><strong><u>{{ $signer?->name ?? '..........................' }}</u></strong>@if ($signer?->nip)<br>NIP. {{ $signer->nip }}@endif</td>
 </tr></tbody></table>
 @if ($participants->isNotEmpty())
     <div style="page-break-before: always; break-before: page;"></div>

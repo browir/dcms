@@ -57,7 +57,7 @@ class MeetingPdfController extends Controller
         $this->authorize('view', $record);
 
         return $record->load([
-            'company', 'department', 'unit', 'meetingLocation', 'creator', 'notulis',
+            'company', 'department', 'unit', 'meetingLocation', 'creator.unit', 'creator.department', 'notulis',
             'participants.unit',
         ]);
     }
@@ -76,7 +76,7 @@ class MeetingPdfController extends Controller
             'company_id' => $meeting->company_id,
             'signer_name' => $signer?->name ?? '..........................',
             'signer_nip' => $signer?->nip ?? '-',
-            'signer_title' => $signerTitle ?? collect([$meeting->unit?->name, $meeting->department?->name])->filter()->first() ?? 'Penyelenggara',
+            'signer_title' => $signerTitle ?? collect([$signer?->unit?->name, $signer?->department?->name, $meeting->unit?->name, $meeting->department?->name])->filter()->first() ?? 'Penyelenggara',
             'has_stamp' => false,
             'has_double_signature' => false,
         ]);

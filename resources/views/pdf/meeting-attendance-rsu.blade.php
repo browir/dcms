@@ -31,22 +31,19 @@
         <th style="width: 30%; padding: 6px;">Nama</th>
         <th style="width: 22%; padding: 6px;">Unit / Jabatan</th>
         <th style="width: 12%; padding: 6px;">Status</th>
-        <th style="width: 10%; padding: 6px; text-align: center;">Jam</th>
-        <th style="width: 20%; padding: 6px;">Keterangan</th>
+        <th style="width: 30%; padding: 6px;">Keterangan</th>
     </tr></thead>
     <tbody>
         @forelse ($participants as $i => $user)
-            @php $presenceAt = $user->pivot?->presence_at ? \Illuminate\Support\Carbon::parse($user->pivot->presence_at) : null; @endphp
             <tr>
                 <td style="text-align: center; padding: 6px;">{{ $i + 1 }}.</td>
-                <td style="padding: 6px;">{{ $user->name }}@if ($user->nip)<br><span style="font-size: 8.5pt; color: #555;">NIP. {{ $user->nip }}</span>@endif</td>
+                <td style="padding: 6px;">{{ $user->name }}</td>
                 <td style="padding: 6px;">{{ $user->unit?->name ?? '-' }}</td>
                 <td style="padding: 6px;"><strong>{{ $labels[$user->pivot?->presence] ?? '-' }}</strong></td>
-                <td style="padding: 6px; text-align: center;">{{ $presenceAt?->format('H.i') ?? '-' }}</td>
                 <td style="padding: 6px;">{{ $user->pivot?->presence_note ?? '' }}</td>
             </tr>
         @empty
-            <tr><td colspan="6" style="text-align: center; padding: 6px;">Belum ada peserta.</td></tr>
+            <tr><td colspan="5" style="text-align: center; padding: 6px;">Belum ada peserta.</td></tr>
         @endforelse
     </tbody>
 </table>

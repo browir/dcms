@@ -8,6 +8,7 @@
     $inlineLimit = 10;
     $lampiran = $participants->count() > $inlineLimit;
     $penyelenggara = collect([$meeting->unit?->name, $meeting->department?->name])->filter()->first();
+    $jabatanPembuat = $meeting->creator?->unit?->name ?? $meeting->creator?->department?->name ?? $penyelenggara;
     $agendaText = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '</li>'], "\n", (string) $meeting->agenda)));
 @endphp
 <!DOCTYPE html>
@@ -94,7 +95,7 @@
 
     <div class="ttd">
         <div>{{ $tanggalSurat }}</div>
-        <div>{{ $penyelenggara ?? $meeting->company?->name }}</div>
+        <div>{{ $jabatanPembuat ?? $meeting->company?->name }}</div>
         <div class="nama">{{ $meeting->creator?->name ?? '..........................' }}</div>
         @if ($meeting->creator?->nip)
             <div>NIP {{ $meeting->creator->nip }}</div>

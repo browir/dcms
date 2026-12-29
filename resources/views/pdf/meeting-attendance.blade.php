@@ -30,7 +30,6 @@
         .tabel th { background: #f1f5f9; }
         .tabel td.no, .tabel th.no { width: 26px; text-align: center; }
         .tabel td.status { width: 60px; font-weight: bold; }
-        .tabel td.jam { width: 48px; text-align: center; }
         .rekap { margin-top: 10px; }
         .rekap td { padding: 1px 12px 1px 0; }
         .ttd { margin-top: 32px; width: 240px; margin-left: auto; text-align: left; }
@@ -64,23 +63,20 @@
                 <th>Nama</th>
                 <th>Unit</th>
                 <th>Status</th>
-                <th>Jam</th>
                 <th>Keterangan</th>
             </tr>
         </thead>
         <tbody>
             @forelse ($participants as $i => $user)
-                @php $presenceAt = $user->pivot?->presence_at ? \Illuminate\Support\Carbon::parse($user->pivot->presence_at) : null; @endphp
                 <tr>
                     <td class="no">{{ $i + 1 }}</td>
-                    <td>{{ $user->name }}@if ($user->nip)<br><span style="color:#64748b;font-size:9.5px;">NIP {{ $user->nip }}</span>@endif</td>
+                    <td>{{ $user->name }}</td>
                     <td>{{ $user->unit?->name ?? '-' }}</td>
                     <td class="status">{{ $labels[$user->pivot?->presence] ?? '-' }}</td>
-                    <td class="jam">{{ $presenceAt?->format('H.i') ?? '-' }}</td>
                     <td>{{ $user->pivot?->presence_note ?? '' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="6" style="text-align:center;">Belum ada peserta.</td></tr>
+                <tr><td colspan="5" style="text-align:center;">Belum ada peserta.</td></tr>
             @endforelse
         </tbody>
     </table>
