@@ -35,7 +35,7 @@ class MeetingVerificationController extends Controller
             : null;
 
         return response()
-            ->view('verifikasi.rapat', ['meeting' => $record, 'jenis' => self::JENIS[$jenis]], $record ? 200 : 404)
+            ->view('verifikasi.rapat', ['meeting' => $record, 'jenis' => self::JENIS[$jenis], 'keterangan' => $jenis === 'undangan' ? $record?->invitationNote() : null], $record ? 200 : 404)
             ->header('X-Robots-Tag', 'noindex, nofollow')
             ->header('Cache-Control', 'no-store, private');
     }

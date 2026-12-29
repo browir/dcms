@@ -72,7 +72,7 @@ class MeetingPdfController extends Controller
             'title' => $judul.' '.$meeting->title,
             'content' => view($view, ['meeting' => $meeting])->render(),
             'code_number' => $meeting->doc_number ?: '-',
-            'tanggal_surat' => $meeting->created_at ?? now(),
+            'tanggal_surat' => $meeting->invitationLetterDate(),
             'company_id' => $meeting->company_id,
             'signer_name' => $signer?->name ?? '..........................',
             'signer_nip' => $signer?->nip ?? '-',

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\MeetingVerificationController;
 use App\Models\Company;
 use App\Models\Department;
 use App\Models\Meeting;
@@ -256,6 +257,33 @@ class SeedRapatTimRmeJuni2026Test extends TestCase
         $this->migration()->up();
 
         $this->assertEquals($exact->id, $this->seeded()->meeting_location_id);
+    }
+
+    public function test_tanggal_undangan_asli_dan_catatan_susulan_dipindah_ke_pdf(): void
+    {
+        $this->seedData();
+        $tanggalUndangan = require database_path('migrations/2026_12_29_000001_add_invitation_date_to_meetings_table.php');
+        $tanggalUndangan->down();
+        $this->migration()->up();
+
+        $tanggalUndangan->up();
+
+        $meeting = $this->seeded();
+        $this->assertSame('2026-06-27', $meeting->invitation_date->toDateString());
+        $this->assertSame(self::NOW, $meeting->created_at->toDateTimeString());
+        $this->assertStringStartsWith('<p>Rapat dipimpin oleh', $meeting->content);
+        $this->assertNull($this->november->fresh()->invitation_date);
+
+        $keterangan = 'Undangan asli tertanggal 27 Juni 2026, dicatat di DCMS 28 Desember 2026.';
+        foreach (['pdf.meeting-invitation-rsu', 'pdf.meeting-invitation'] as $view) {
+            $this->assertStringContainsString($keterangan, view($view, ['meeting' => $meeting])->render());
+        }
+        $this->get(MeetingVerificationController::url($meeting, 'undangan'))->assertOk()->assertSee($keterangan);
+
+        // Rollback berurutan tetap mengenali dan menghapus rapat susulan.
+        $tanggalUndangan->down();
+        $this->migration()->down();
+        $this->assertSame([$this->november->id], Meeting::pluck('id')->all());
     }
 
     public function test_database_kosong_berhenti_tanpa_error(): void

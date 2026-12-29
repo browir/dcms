@@ -2,7 +2,7 @@
     /** @var \App\Models\Meeting $meeting */
     $start = $meeting->date_time?->copy()->locale('id');
     $end = $meeting->end_time?->copy()->locale('id');
-    $tanggalSurat = ($meeting->created_at ?? now())->copy()->locale('id')->isoFormat('D MMMM YYYY');
+    $tanggalSurat = $meeting->invitationLetterDate()->locale('id')->isoFormat('D MMMM YYYY');
     $tempat = $meeting->meetingLocation?->name ?? $meeting->location ?? '-';
     $participants = $meeting->participants->sortBy(fn ($u) => mb_strtolower($u->name))->values();
     $inlineLimit = 10;
@@ -95,7 +95,7 @@
         <p>Mengingat pentingnya acara tersebut, kami mengharapkan kehadiran Bapak/Ibu tepat pada waktunya. Atas perhatian dan kehadirannya kami ucapkan terima kasih.</p>
     </div>
 
-    <p style="font-style: italic;">Keterangan: Undangan ini dibuat melalui aplikasi DCMS.</p>
+    <p style="font-style: italic;">Keterangan: {{ $meeting->invitationNote() }}</p>
 
     <table class="penutup"><tr>
     <td>@include('pdf.partials.meeting-qr', ['jenis' => 'undangan'])</td>

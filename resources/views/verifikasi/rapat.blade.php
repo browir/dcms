@@ -36,7 +36,7 @@
     </div>
     @if ($valid)
         <h1>Dokumen Terverifikasi</h1>
-        <p>Dokumen ini terbit dari aplikasi DCMS.</p>
+        <p>{{ $meeting->invitation_date && $keterangan ? 'Dokumen ini tercatat di aplikasi DCMS.' : 'Dokumen ini terbit dari aplikasi DCMS.' }}</p>
         @if ($meeting->status === 'cancelled')
             <p class="batal">Rapat ini telah dibatalkan.</p>
         @endif
@@ -47,6 +47,9 @@
             <div><dt>Hari, tanggal</dt><dd>{{ $start?->isoFormat('dddd, D MMMM YYYY') ?? '-' }}</dd></div>
             <div><dt>Pukul</dt><dd>{{ $start ? $start->format('H.i').' WITA' : '-' }}</dd></div>
             <div><dt>Penerbit</dt><dd>{{ $meeting->company?->name ?? '-' }}</dd></div>
+            @if ($meeting->invitation_date && $keterangan)
+                <div><dt>Keterangan</dt><dd>{{ $keterangan }}</dd></div>
+            @endif
         </dl>
         <p class="catatan">Pastikan data di atas sama dengan yang tercetak pada dokumen.</p>
     @else

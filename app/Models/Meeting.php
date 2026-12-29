@@ -14,11 +14,12 @@ class Meeting extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['title', 'doc_number', 'agenda', 'content', 'action_items', 'notified_pic_user_ids', 'file_path', 'attachments', 'date_time', 'end_time', 'location', 'meeting_location_id', 'status', 'company_id', 'department_id', 'unit_id', 'created_by', 'notulis_id', 'reminder_sent_at'];
+    protected $fillable = ['title', 'doc_number', 'agenda', 'content', 'action_items', 'notified_pic_user_ids', 'file_path', 'attachments', 'date_time', 'end_time', 'location', 'meeting_location_id', 'status', 'company_id', 'department_id', 'unit_id', 'created_by', 'notulis_id', 'reminder_sent_at', 'invitation_date'];
 
     protected $casts = [
         'date_time' => 'datetime',
         'end_time' => 'datetime',
+        'invitation_date' => 'date',
         'reminder_sent_at' => 'datetime',
         'attachments' => 'array',
         'action_items' => 'array',
@@ -28,6 +29,24 @@ class Meeting extends Model
     public function getMeetingDateAttribute()
     {
         return $this->date_time;
+    }
+
+    /** Tanggal surat undangan: tanggal undangan asli bila ada, selain itu tanggal dibuat di DCMS. */
+    public function invitationLetterDate(): Carbon
+    {
+        return ($this->invitation_date ?? $this->created_at ?? now())->copy();
+    }
+
+    /** Keterangan asal undangan pada PDF; undangan asli di luar DCMS memuat tanggal pencatatannya. */
+    public function invitationNote(): string
+    {
+        if (! $this->invitation_date) {
+            return 'Undangan ini dibuat melalui aplikasi DCMS.';
+        }
+
+        $format = fn (Carbon $date): string => $date->copy()->locale('id')->isoFormat('D MMMM YYYY');
+
+        return 'Undangan asli tertanggal '.$format($this->invitation_date).', dicatat di DCMS '.$format($this->created_at ?? now()).'.';
     }
 
     public function creator(): BelongsTo
