@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Filament\Admin\Resources\DocumentChangeRequestResource\Pages\CreateDocumentChangeRequest;
+use App\Filament\Admin\Resources\Documents\Pages\EditDocument;
+use App\Filament\Admin\Resources\Documents\Pages\ListDocuments;
+use App\Filament\Admin\Resources\Documents\Pages\ViewDocument;
 use App\Filament\Admin\Resources\Documents\Schemas\DocumentForm;
 use App\Filament\Admin\Resources\IncomingLetters\IncomingLetterResource;
 use App\Filament\Admin\Resources\LetterNumbers\LetterNumberResource;
@@ -24,6 +27,7 @@ use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -162,6 +166,42 @@ class PembuatSuratAccessTest extends TestCase
 
         $submit($insider, $this->unit);
         Notification::assertSentTo($director, DocumentSubmittedNotification::class);
+    }
+
+    public function test_dokumen_tersimpan_hanya_diedit_sekretaris_dan_super_admin(): void
+    {
+        Notification::fake();
+        Storage::fake('documents');
+        Storage::disk('documents')->put('sk.pdf', '%PDF-1.4 uji');
+        $owner = $this->user('Komite', RoleAccess::PEMBUAT_SURAT_ROLE);
+        $letter = $this->issue($owner, 'SK Uji');
+        $document = Document::create(['title' => 'SK Uji', 'user_id' => $owner->id, 'letter_number_id' => $letter->id, 'status' => 'draft', 'file_path' => 'sk.pdf', 'file_name' => 'sk.pdf']);
+
+        $other = Company::create(['name' => 'Perusahaan Lain', 'code' => 'LAIN-Y']);
+
+        foreach ([$owner, $this->user('Kabid', 'kabid'), $this->user('Direktur', 'direktur')] as $user) {
+            $this->actingAs($user);
+            $this->assertFalse($user->can('update', $document), $user->name);
+            Livewire::test(ViewDocument::class, ['record' => $document->id])->assertActionHidden('edit');
+            Livewire::test(ListDocuments::class)->assertTableActionHidden('edit', $document);
+            Livewire::test(EditDocument::class, ['record' => $document->id])->assertForbidden();
+        }
+
+        // Pemilik tetap bisa mengajukan dokumennya untuk review.
+        $this->actingAs($owner);
+        Livewire::test(ViewDocument::class, ['record' => $document->id])->assertActionVisible('submit_review');
+
+        Role::findOrCreate('Sekretaris', 'web')->givePermissionTo(['ViewAny:Document', 'View:Document', 'Update:Document']);
+        $foreign = $this->user('Sekretaris Lain', 'Sekretaris', ['company_id' => $other->id]);
+        $this->assertFalse($foreign->can('update', $document));
+
+        foreach ([$this->user('Sekretaris', 'Sekretaris'), $this->user('Admin', 'super_admin')] as $user) {
+            $this->actingAs($user);
+            Livewire::test(ViewDocument::class, ['record' => $document->id])->assertActionVisible('edit');
+            Livewire::test(EditDocument::class, ['record' => $document->id])->assertOk()
+                ->fillForm(['title' => 'Diperbaiki '.$user->name])->call('save')->assertHasNoFormErrors();
+            $this->assertSame('Diperbaiki '.$user->name, $document->refresh()->title);
+        }
     }
 
     public function test_kabid_hanya_dinotifikasi_dokumen_perusahaannya(): void

@@ -46,23 +46,17 @@ class LetterNumberService
 
         $key = ['company_id' => $company->id, 'year' => $tanggal->year];
 
-        // Pastikan baris counter ada supaya bisa di-lock (INSERT IGNORE).
-        DB::table('letter_number_counters')->insertOrIgnore([
-            ...$key,
-            'last_number' => 0,
-            'created_at'  => now(),
-            'updated_at'  => now(),
-        ]);
-
         // Loop sampai nomor yang dihasilkan belum dipakai (collision dengan nomor manual).
         do {
-            $last = (int) DB::table('letter_number_counters')->where($key)->lockForUpdate()->value('last_number');
-            $sequence = $last + 1;
-
-            DB::table('letter_number_counters')->where($key)->update([
-                'last_number' => $sequence,
-                'updated_at'  => now(),
-            ]);
+            // Satu perintah atomik: buat counter (mulai 1) atau naikkan 1, sekaligus mengunci barisnya
+            // sampai commit. Jangan dipecah jadi INSERT IGNORE + SELECT ... FOR UPDATE: INSERT IGNORE
+            // mengambil shared lock, sehingga user yang bersamaan saling deadlock dan gagal dapat nomor.
+            DB::table('letter_number_counters')->upsert(
+                [[...$key, 'last_number' => 1, 'created_at' => now(), 'updated_at' => now()]],
+                ['company_id', 'year'],
+                ['last_number' => DB::raw('letter_number_counters.last_number + 1'), 'updated_at' => now()],
+            );
+            $sequence = (int) DB::table('letter_number_counters')->where($key)->lockForUpdate()->value('last_number');
 
             $number = $this->format($sequence, $jenis, $this->unitCode($unit), $this->companyCode($company), $tanggal, $company->nomorDigit());
         } while (

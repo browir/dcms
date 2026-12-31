@@ -41,39 +41,20 @@ class DocumentPolicy
         return $authUser->can('Create:Document');
     }
 
+    /**
+     * Dokumen yang sudah tersimpan hanya boleh diedit Sekretaris (perusahaannya sendiri) dan
+     * super_admin; pembuatnya sendiri pun tidak. ACC/Tolak tidak lewat sini, lihat review().
+     */
     public function update(AuthUser $authUser, Document $document): bool
     {
-        if (! $authUser->can('Update:Document')) {
-            return false;
-        }
-
-        // Pemilik dokumen selalu bisa edit
-        if ($authUser->id === $document->user_id) {
+        if ($authUser->hasRole('super_admin')) {
             return true;
         }
 
-        // Admin dengan permission khusus bisa edit dokumen milik orang lain
-        if ($authUser->can('edit_other_documents')) {
-            return true;
-        }
-
-        // Kabid bisa update (ACC/Tolak) dokumen dalam departemennya
-        if ($authUser->hasRole('kabid')) {
-            /** @var User $authUser */
-            if ($authUser->department_id && $document->department_id === $authUser->department_id) {
-                return true;
-            }
-            if (! $authUser->department_id && $document->company_id === $authUser->company_id) {
-                return true;
-            }
-        }
-
-        // Direktur bisa update (ACC/Tolak) dokumen dalam perusahaannya
-        if ($authUser->hasRole('direktur') && $document->company_id === $authUser->company_id) {
-            return true;
-        }
-
-        return false;
+        return $authUser->hasRole('Sekretaris')
+            && $authUser->can('Update:Document')
+            && ($document->user_id === $authUser->id
+                || ($authUser->company_id && $document->company_id === $authUser->company_id));
     }
 
     /**
