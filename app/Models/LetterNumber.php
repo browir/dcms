@@ -119,11 +119,24 @@ class LetterNumber extends Model
             ->orWhereIn('id', DB::table('agendas')->whereNotNull('letter_number_id')->select('letter_number_id')));
     }
 
+    /** Role pembuat_surat hanya nomor miliknya; user lain (dan proses tanpa login) tidak dibatasi. */
+    public function scopeOwnedIfRestricted(Builder $query): Builder
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        return $user?->seesOnlyOwnLetterNumbers()
+            ? $query->where($query->qualifyColumn('created_by'), $user->id)
+            : $query;
+    }
+
     /** Nomor yang boleh dilihat user: semua perusahaan untuk admin global, selain itu perusahaannya sendiri. */
     public function scopeAccess(Builder $query): Builder
     {
         /** @var User|null $user */
         $user = Auth::user();
+
+        $query->ownedIfRestricted();
 
         if (! $user || $user->hasRole('super_admin') || $user->can('view_all_companies_data')) {
             return $query;

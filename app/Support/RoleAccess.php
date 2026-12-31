@@ -13,6 +13,9 @@ use Spatie\Permission\PermissionRegistrar;
  *
  * - pegawai  : role default karyawan (SSO). Cakupan data tetap dibatasi scope access() di model.
  * - kepala_unit : pegawai + ambil nomor dokumen/surat keluar (tanpa ubah nomor/surat terbit).
+ * - pembuat_surat : pegawai tanpa surat masuk + ambil nomor; hanya melihat nomor miliknya sendiri
+ *   (lihat User::seesOnlyOwnLetterNumbers()).
+ * - akses_penomoran : hanya izin register nomor, dipasang sebagai tambahan role lain (manajemen).
  * - kabid    : pegawai + review/ACC dokumen tingkat Kabid + kirim pengingat.
  * - direktur : kabid + ACC dokumen tingkat Direktur.
  * - super_admin : semua izin (config Shield define_via_gate=false, jadi harus eksplisit).
@@ -68,6 +71,17 @@ class RoleAccess
         'Create:LetterNumber',
     ];
 
+    public const PEMBUAT_SURAT_ROLE = 'pembuat_surat';
+
+    public const AKSES_PENOMORAN_ROLE = 'akses_penomoran';
+
+    /** Izin register Nomor Dokumen: lihat & ambil nomor, tanpa ubah/hapus/nomor manual. */
+    public const AKSES_PENOMORAN = [
+        'ViewAny:LetterNumber',
+        'View:LetterNumber',
+        'Create:LetterNumber',
+    ];
+
     public const KABID = [
         ...self::PEGAWAI,
         'review_document',
@@ -112,6 +126,38 @@ class RoleAccess
         'View:ReminderHub',
     ];
 
+    /**
+     * Komite, kepala unit & kepala instalasi yang membuat surat keluar sendiri: seperti pegawai,
+     * tanpa menu Surat Masuk. Izin antar-role digabung, jadi role ini harus MENGGANTIKAN
+     * pegawai/user/kepala_unit, bukan ditambahkan di atasnya.
+     *
+     * @return array<int, string>
+     */
+    public static function pembuatSurat(): array
+    {
+        return [
+            ...array_values(array_diff(self::PEGAWAI, ['ViewAny:IncomingLetter', 'View:IncomingLetter'])),
+            ...self::AKSES_PENOMORAN,
+        ];
+    }
+
+    /** Role pembuat_surat & akses_penomoran + izinnya (dipakai migrasi & command pemberian role). */
+    public static function ensureLetterRoles(): void
+    {
+        $roles = [
+            self::PEMBUAT_SURAT_ROLE => self::pembuatSurat(),
+            self::AKSES_PENOMORAN_ROLE => self::AKSES_PENOMORAN,
+        ];
+
+        foreach ($roles as $name => $permissions) {
+            Role::findOrCreate($name, 'web')->givePermissionTo(
+                collect($permissions)->map(fn (string $p) => Permission::findOrCreate($p, 'web'))
+            );
+        }
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
     /** Role pengirim eksternal + izinnya, dibuat saat dibutuhkan (tanpa harus menjalankan seeder). */
     public static function ensureExternalRole(): Role
     {
@@ -140,6 +186,8 @@ class RoleAccess
             config('keycloak-sso.dcms.default_role', 'pegawai') => self::PEGAWAI,
             'user' => self::PEGAWAI,
             'kepala_unit' => self::KEPALA_UNIT,
+            self::PEMBUAT_SURAT_ROLE => self::pembuatSurat(),
+            self::AKSES_PENOMORAN_ROLE => self::AKSES_PENOMORAN,
             'kabid' => self::KABID,
             'direktur' => self::DIREKTUR,
             self::PENGIRIM_EKSTERNAL_ROLE => self::PENGIRIM_EKSTERNAL,

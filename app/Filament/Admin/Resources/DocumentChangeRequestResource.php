@@ -6,6 +6,7 @@ use App\Filament\Admin\Resources\DocumentChangeRequestResource\Pages\CreateDocum
 use App\Filament\Admin\Resources\DocumentChangeRequestResource\Pages\ListDocumentChangeRequests;
 use App\Filament\Admin\Resources\DocumentChangeRequestResource\Pages\ViewDocumentChangeRequest;
 use App\Models\Document;
+use App\Models\DocumentCategory;
 use App\Models\DocumentChangeRequest;
 use App\Models\User;
 use App\Notifications\ChangeRequestStatusUpdatedNotification;
@@ -87,7 +88,12 @@ class DocumentChangeRequestResource extends Resource
                 ->schema([
                     Select::make('document_id')
                         ->label('Dokumen SOP')
-                        ->options(Document::where('status', 'approved')->pluck('title', 'id'))
+                        ->options(fn () => Document::where('status', 'approved')
+                            // Pembuat surat: judul surat keluar milik user lain tidak ditampilkan.
+                            ->when(Auth::user()?->seesOnlyOwnLetterNumbers(), fn (Builder $q) => $q->where(fn (Builder $w) => $w
+                                ->where('user_id', Auth::id())
+                                ->orWhereHas('category', fn (Builder $c) => $c->where('kelompok', '!=', DocumentCategory::KELOMPOK_SURAT_KELUAR))))
+                            ->pluck('title', 'id'))
                         ->searchable()
                         ->required()
                         ->placeholder('Pilih dokumen yang ingin direvisi'),

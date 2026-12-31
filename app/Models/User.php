@@ -311,6 +311,15 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
     }
 
     /**
+     * Role pembuat_surat: hanya boleh melihat nomor/judul/perihal surat yang ia buat sendiri.
+     * Tetap berlaku walau user punya role lain, kecuali super_admin.
+     */
+    public function seesOnlyOwnLetterNumbers(): bool
+    {
+        return $this->hasRole(\App\Support\RoleAccess::PEMBUAT_SURAT_ROLE) && ! $this->hasRole('super_admin');
+    }
+
+    /**
      * Accessors
      */
     public function getOrganizationPathAttribute(): string

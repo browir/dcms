@@ -126,7 +126,7 @@ class DocumentForm
                         ->searchable()
                         ->native(false)
                         ->live()
-                        ->default(fn (): ?int => request()->integer('nomor_surat') ?: null)
+                        ->default(fn (): ?int => LetterNumber::query()->ownedIfRestricted()->whereKey(request()->integer('nomor_surat'))->value('id'))
                         ->required()
                         ->visibleOn('create')
                         ->prefixIcon('heroicon-o-hashtag')
@@ -315,7 +315,7 @@ class DocumentForm
 
                                     $nomor = $get('code_number');
                                     if (! $nomor && $get('letter_number_id')) {
-                                        $nomor = LetterNumber::find($get('letter_number_id'))?->nomor;
+                                        $nomor = LetterNumber::query()->ownedIfRestricted()->find($get('letter_number_id'))?->nomor;
                                     }
                                     $nomor ??= '[NOMOR SURAT]';
 
@@ -1071,7 +1071,7 @@ class DocumentForm
                 ->pluck('label')
                 ->values()
                 ->all(),
-            'codePreview' => LetterNumber::query()->whereKey($get('letter_number_id'))->value('nomor') ?? $get('code_number') ?? '—',
+            'codePreview' => LetterNumber::query()->ownedIfRestricted()->whereKey($get('letter_number_id'))->value('nomor') ?? $get('code_number') ?? '—',
             'codePreviewNote' => filled($get('letter_number_id')) || filled($get('code_number'))
                 ? 'Dokumen ini diisi ke nomor dokumen tersebut.'
                 : 'Pilih nomor dokumen yang sudah diambil, atau ambil nomor baru dengan tombol +.',
@@ -1093,7 +1093,7 @@ class DocumentForm
         $code = $get('code_number');
 
         if (blank($code) && filled($get('letter_number_id'))) {
-            $code = LetterNumber::query()->whereKey($get('letter_number_id'))->value('nomor');
+            $code = LetterNumber::query()->ownedIfRestricted()->whereKey($get('letter_number_id'))->value('nomor');
         }
 
         $signatureId = $get('signature_id');
@@ -1161,7 +1161,7 @@ class DocumentForm
      */
     public static function letterNumberState(mixed $letterNumberId, ?string $currentTitle = null): array
     {
-        $letter = filled($letterNumberId) ? LetterNumber::query()->find($letterNumberId) : null;
+        $letter = filled($letterNumberId) ? LetterNumber::query()->ownedIfRestricted()->find($letterNumberId) : null;
 
         if (! $letter) {
             return ['category_id' => null, 'tanggal_surat' => null];

@@ -54,10 +54,15 @@ class UsersTable
                         'super_admin' => 'danger',
                         'direktur' => 'warning',
                         'kabid' => 'info',
-                        'kepala_unit' => 'success',
+                        'kepala_unit', 'pembuat_surat', 'akses_penomoran' => 'success',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (string $state): string => $state === 'kepala_unit' ? 'Kepala Unit/Ruangan' : $state)
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'kepala_unit' => 'Kepala Unit/Ruangan',
+                        'pembuat_surat' => 'Pembuat Surat',
+                        'akses_penomoran' => 'Akses Penomoran',
+                        default => $state,
+                    })
                     ->placeholder('—')
                     ->visibleFrom('md'),
                 IconColumn::make('keycloak_sub')

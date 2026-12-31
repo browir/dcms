@@ -163,6 +163,9 @@ class Document extends Model implements Auditable
                     ->get();
             }
 
+            // Pembuat surat tidak boleh tahu judul surat user lain, jadi tidak dikirimi notifikasi ini.
+            $recipients = $recipients->reject(fn (User $user) => $user->seesOnlyOwnLetterNumbers());
+
             if ($recipients->isNotEmpty()) {
                 try {
                     Notification::send($recipients, new DocumentCreatedNotification($document));
@@ -182,7 +185,7 @@ class Document extends Model implements Auditable
     public function attachLetterNumber(): void
     {
         if ($this->letter_number_id) {
-            $letter = LetterNumber::query()->lockForUpdate()->findOrFail($this->letter_number_id);
+            $letter = LetterNumber::query()->ownedIfRestricted()->lockForUpdate()->findOrFail($this->letter_number_id);
 
             if ($letter->isUsed()) {
                 throw ValidationException::withMessages([

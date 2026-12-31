@@ -13,6 +13,7 @@ use App\Services\LetterNumberService;
 use App\Services\NomorSuratService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class SyifaMedikaBanjarbaruNumberingTest extends TestCase
@@ -97,6 +98,22 @@ class SyifaMedikaBanjarbaruNumberingTest extends TestCase
         $this->assertSame('0001/C.16/RSUSM/XI/2026', $letter->nomor);
         $this->assertSame(1, $letter->nomor_urut);
         $this->assertSame(EnumJenisSurat::EDARAN_PENGUMUMAN, $letter->jenis_surat); // code C
+    }
+
+    public function test_nomor_reset_ke_0001_saat_ganti_tahun(): void
+    {
+        $service = app(LetterNumberService::class);
+        DB::table('letter_number_counters')->insert(['company_id' => $this->rsusm->id, 'year' => 2026, 'last_number' => 857]);
+
+        $issue = fn (string $tanggal): string => $service->issue($this->lab, 'C', Carbon::parse($tanggal), 'Uji')->nomor;
+
+        $this->assertSame('0858/C.16/RSUSM/XII/2026', $issue('2026-12-31'));
+        $this->assertSame('0001/C.16/RSUSM/I/2027', $service->preview($this->rsusm, 'C', $this->lab, Carbon::parse('2027-01-01')));
+        $this->assertSame('0001/C.16/RSUSM/I/2027', $issue('2027-01-01'));
+        $this->assertSame('0002/C.16/RSUSM/I/2027', $issue('2027-01-02'));
+
+        // Tanggal surat 2026 yang diambil belakangan tetap melanjutkan urutan 2026.
+        $this->assertSame('0859/C.16/RSUSM/XII/2026', $issue('2026-12-31'));
     }
 
     public function test_nomor_surat_service_generates_correct_format_for_rsusm(): void

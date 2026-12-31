@@ -40,6 +40,11 @@ class LetterNumberPolicy
 
     public function view(AuthUser $authUser, LetterNumber $letterNumber): bool
     {
+        /** @var \App\Models\User $authUser */
+        if ($authUser->seesOnlyOwnLetterNumbers() && $letterNumber->created_by !== $authUser->id) {
+            return false;
+        }
+
         return $authUser->can('View:LetterNumber') || $authUser->can('ViewAny:LetterNumber');
     }
 
