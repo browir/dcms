@@ -60,7 +60,7 @@
         @if($roles->isNotEmpty())
         <div style="padding:7px 14px;border-top:1px solid #f1f5f9;display:flex;flex-wrap:wrap;gap:5px;">
             @foreach($roles as $role)
-                <span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:4px;background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;letter-spacing:0.2px;">{{ ucwords(str_replace('_',' ',$role)) }}</span>
+                <span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:4px;background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;letter-spacing:0.2px;">{{ $record->roleLabel($role) }}</span>
             @endforeach
         </div>
         @endif

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Company;
+use App\Models\Unit;
 use App\Models\User;
 use App\Support\RoleAccess;
 use Illuminate\Console\Command;
@@ -13,7 +14,8 @@ use Illuminate\Support\Facades\DB;
  * Memberi akses penomoran & surat keluar ke daftar pegawai RSU Syifa Medika Banjarbaru.
  *
  * - Komite & kepala unit/instalasi: role dasar (pegawai/user/kepala_unit) DIGANTI pembuat_surat.
- * - Manajemen: role lama dipertahankan, ditambah akses_penomoran.
+ * - Manajemen: role lama dipertahankan, ditambah akses_penomoran dan role jabatan (direktur/kabid).
+ * - Komite, kasir & akun tanpa unit: unit akun diisi/dipindah ke unit pemilik kode nomor suratnya (lihat KODE_UNIT).
  *
  * Hanya nama yang cocok persis (tanpa gelar) dan tunggal yang diproses. Sisanya dilaporkan dan
  * bisa ditentukan lewat --pilih="Nama di daftar=ID user".
@@ -42,7 +44,23 @@ class BeriAksesPenomoranCommand extends Command
         'Raras Putri Hadistiani', 'Putri Astriana',
     ];
 
-    public const MANAJEMEN = ['Puga Sharaz Wangi', 'Abdul Latif', 'Mirajjudin Alvianor'];
+    /** Manajemen => role jabatan (izin ACC dokumen). */
+    public const MANAJEMEN = [
+        'Puga Sharaz Wangi' => 'direktur',
+        'Abdul Latif' => 'kabid',
+        'Mirajjudin Alvianor' => 'kabid',
+    ];
+
+    /** Kode nomor surat mengikuti unit akun, jadi unit orang-orang ini dipindah ke kode berikut. */
+    public const KODE_UNIT = [
+        'Syarif Hidayat' => '38',         // Komite Keperawatan
+        'Agung Nur Rahimi' => '39',       // Komite Tenaga Kesehatan Lainnya
+        'Risdiati Fauziah' => '40',       // Komite Farmasi & Terapi
+        'Raras Putri Hadistiani' => '06', // Bagian Keuangan (Kasir tidak punya kode sendiri)
+        // Unit akunnya masih kosong:
+        'Laila Rahmi Jamilah' => '16',    // Instalasi Laboratorium
+        'Fahrizal Setiawan' => '29',      // Casemix
+    ];
 
     public function handle(): int
     {
@@ -64,21 +82,30 @@ class BeriAksesPenomoranCommand extends Command
         $rows = [];
         $ready = [];
 
-        foreach ([[self::PEMBUAT_SURAT, false], [self::MANAJEMEN, true]] as [$names, $management]) {
+        foreach ([[self::PEMBUAT_SURAT, false], [array_keys(self::MANAJEMEN), true]] as [$names, $management]) {
             foreach ($names as $name) {
                 [$user, $problem] = $this->match($name, $users, $company, $manual[$name] ?? null);
-                $problem ??= $this->problem($user, $company, $management);
+                $newUnit = null;
+
+                if ($user && ! $problem && isset(self::KODE_UNIT[$name])) {
+                    [$newUnit, $problem] = $this->unitByCode(self::KODE_UNIT[$name], $company);
+                }
+
+                $problem ??= $this->problem($user, $company, $management, $newUnit);
+                $target = $management ? self::MANAJEMEN[$name].' + '.RoleAccess::AKSES_PENOMORAN_ROLE : RoleAccess::PEMBUAT_SURAT_ROLE;
 
                 $rows[] = [
                     $name,
                     $user ? "#{$user->id} {$user->name}" : '-',
-                    $user?->unit ? "{$user->unit->name} (".($user->unit->prefix ?: 'tanpa kode').')' : '-',
+                    self::unitLabel($user?->unit).($newUnit && $newUnit->id !== $user?->unit_id ? ' => '.self::unitLabel($newUnit) : ''),
                     $user?->roles->pluck('name')->implode(', ') ?: '-',
-                    $problem ?? ('SIAP: '.($management ? '+ ' : 'ganti ke ').$this->targetRole($management)),
+                    $problem ?? ('SIAP: '.($management ? 'tambah ' : 'ganti ke ').$target
+                        // Login SSO menyinkronkan unit & role jabatan dari HRIS/Keycloak.
+                        .($user->keycloak_sub && ($newUnit || $management) ? ' [AKUN SSO: samakan juga di HRIS/Keycloak]' : '')),
                 ];
 
                 if ($problem === null) {
-                    $ready[] = [$user, $management];
+                    $ready[] = [$user, $management ? self::MANAJEMEN[$name] : null, $newUnit];
                 }
             }
         }
@@ -92,19 +119,25 @@ class BeriAksesPenomoranCommand extends Command
             return self::SUCCESS;
         }
 
-        if ($ready === [] || ! $this->confirm('Terapkan role ke '.count($ready).' akun di atas?')) {
+        if ($ready === [] || ! $this->confirm('Terapkan ke '.count($ready).' akun di atas?')) {
             $this->warn('Dibatalkan, tidak ada data yang diubah.');
 
             return self::SUCCESS;
         }
 
         RoleAccess::ensureLetterRoles();
+        RoleAccess::ensureExists('direktur', RoleAccess::DIREKTUR);
+        RoleAccess::ensureExists('kabid', RoleAccess::KABID);
 
         DB::transaction(function () use ($ready): void {
-            foreach ($ready as [$user, $management]) {
-                $management
-                    ? $user->assignRole($this->targetRole(true))
-                    : $user->syncRoles([$this->targetRole(false)]);
+            foreach ($ready as [$user, $position, $newUnit]) {
+                if ($newUnit) {
+                    $user->forceFill(['unit_id' => $newUnit->id, 'department_id' => $newUnit->department_id])->save();
+                }
+
+                $position
+                    ? $user->assignRole([$position, RoleAccess::AKSES_PENOMORAN_ROLE])
+                    : $user->syncRoles([RoleAccess::PEMBUAT_SURAT_ROLE]);
             }
         });
 
@@ -113,9 +146,24 @@ class BeriAksesPenomoranCommand extends Command
         return self::SUCCESS;
     }
 
-    private function targetRole(bool $management): string
+    /** @return array{0: ?Unit, 1: ?string} */
+    private function unitByCode(string $code, Company $company): array
     {
-        return $management ? RoleAccess::AKSES_PENOMORAN_ROLE : RoleAccess::PEMBUAT_SURAT_ROLE;
+        $units = Unit::query()
+            ->with('department')
+            ->where('prefix', $code) // kolom yang dipakai LetterNumberService di nomor surat
+            ->where('is_active', true)
+            ->get()
+            ->filter(fn (Unit $u) => ($u->company_id ?? $u->department?->company_id) === $company->id);
+
+        return $units->count() === 1
+            ? [$units->first(), null]
+            : [null, "Unit berkode {$code}: ".($units->isEmpty() ? 'tidak ada' : 'lebih dari satu')];
+    }
+
+    private static function unitLabel(?Unit $unit): string
+    {
+        return $unit ? "{$unit->name} (".($unit->prefix ?: 'tanpa kode').')' : '-';
     }
 
     /** @return array<string, int>|null null kalau ada opsi --pilih yang tidak valid */
@@ -127,7 +175,7 @@ class BeriAksesPenomoranCommand extends Command
             [$name, $id] = array_pad(explode('=', $option, 2), 2, '');
             $name = trim($name);
 
-            if (! in_array($name, [...self::PEMBUAT_SURAT, ...self::MANAJEMEN], true) || ! ctype_digit(trim($id))) {
+            if (! in_array($name, [...self::PEMBUAT_SURAT, ...array_keys(self::MANAJEMEN)], true) || ! ctype_digit(trim($id))) {
                 $this->error("Opsi --pilih tidak valid: \"{$option}\". Pakai nama persis seperti di daftar, mis. --pilih=\"Risma=123\".");
 
                 return null;
@@ -169,7 +217,7 @@ class BeriAksesPenomoranCommand extends Command
         return [null, $similar->isEmpty() ? 'TIDAK DITEMUKAN' : 'MIRIP: '.self::describe($similar)];
     }
 
-    private function problem(User $user, Company $company, bool $management): ?string
+    private function problem(User $user, Company $company, bool $management, ?Unit $newUnit): ?string
     {
         $roles = $user->roles->pluck('name');
 
@@ -181,15 +229,20 @@ class BeriAksesPenomoranCommand extends Command
             return 'Perusahaan akun: '.($user->company?->name ?? 'kosong');
         }
 
-        // Direktur memilih unit sendiri di form; akun lain terkunci ke unitnya.
-        if (! ($management && $roles->contains('direktur'))) {
-            if (! $user->unit) {
-                return 'Unit belum diisi';
-            }
+        // Unit akun menentukan kode di nomor surat.
+        $unit = $newUnit ?? $user->unit;
 
-            if (($user->unit->company_id ?? $user->unit->department?->company_id) !== $company->id) {
-                return 'Unit bukan milik '.$company->name;
-            }
+        if (! $unit) {
+            return 'Unit belum diisi';
+        }
+
+        if (($unit->company_id ?? $unit->department?->company_id) !== $company->id) {
+            return 'Unit bukan milik '.$company->name;
+        }
+
+        // Kabid meng-ACC dokumen departemennya.
+        if ($management && ! $user->department_id) {
+            return 'Departemen belum diisi';
         }
 
         if ($management) {

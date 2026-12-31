@@ -237,6 +237,19 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
     }
 
     /**
+     * Penerima notifikasi dokumen suatu perusahaan: kabid perusahaan itu + semua super_admin.
+     * Kabid perusahaan lain tidak disertakan (judul dokumen tidak boleh bocor antar perusahaan).
+     */
+    public function scopeKabidOrAdminFor(\Illuminate\Database\Eloquent\Builder $query, ?int $companyId): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query->where(fn ($q) => $q
+            ->whereHas('roles', fn ($r) => $r->where('name', 'super_admin'))
+            ->orWhere(fn ($k) => $k
+                ->where('company_id', $companyId)
+                ->whereHas('roles', fn ($r) => $r->where('name', 'kabid'))));
+    }
+
+    /**
      * Relations
      */
     public function company(): BelongsTo
@@ -317,6 +330,34 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
     public function seesOnlyOwnLetterNumbers(): bool
     {
         return $this->hasRole(\App\Support\RoleAccess::PEMBUAT_SURAT_ROLE) && ! $this->hasRole('super_admin');
+    }
+
+    /** Role yang mewakili jabatan: role jabatan didahulukan dari role dasar/tambahan. */
+    public function mainRoleName(): ?string
+    {
+        $roles = $this->roles->pluck('name');
+
+        return collect(['super_admin', 'direktur', 'kabid', 'Sekretaris', 'manager'])->first(fn (string $r) => $roles->contains($r))
+            ?? $roles->first();
+    }
+
+    /** Nama role yang jelas jabatan & perusahaannya, mis. "Direktur RSUSM Banjarbaru". */
+    public function roleLabel(string $role): string
+    {
+        $company = str_replace('RSU Syifa Medika', 'RSUSM', (string) $this->company?->name);
+        // Nama departemen sudah berakhiran kota perusahaan; jangan ditulis dua kali.
+        $department = preg_replace('/\s+(Banjarbaru|Barabai)$/', '', (string) $this->department?->name);
+
+        $label = match ($role) {
+            'super_admin' => 'Super Admin',
+            'direktur' => "Direktur {$company}",
+            'kabid' => "Kabid {$department} {$company}",
+            'kepala_unit' => 'Kepala Unit/Ruangan',
+            'pembuat_surat' => 'Pembuat Surat '.$this->unit?->name,
+            default => ucwords(str_replace('_', ' ', $role)),
+        };
+
+        return trim((string) preg_replace('/\s+/', ' ', $label));
     }
 
     /**

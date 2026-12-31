@@ -354,7 +354,7 @@ class ViewDocument extends ViewRecord
                     ]);
 
                     // Notify admins
-                    \App\Models\User::role(['super_admin', 'kabid'])->each(function ($admin) use ($cr) {
+                    \App\Models\User::query()->kabidOrAdminFor($this->record->company_id)->get()->each(function ($admin) use ($cr) {
                         try {
                             $admin->notify(new \App\Notifications\ChangeRequestSubmittedNotification($cr));
                         } catch (\Throwable $e) {

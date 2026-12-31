@@ -193,7 +193,7 @@ class EditProfile extends BaseEditProfile
 
                                     return new \Illuminate\Support\HtmlString(
                                         $roles->map(function ($role) {
-                                            $label = e(ucwords(str_replace('_', ' ', $role)));
+                                            $label = e(auth()->user()->roleLabel($role));
 
                                             return '<span style="'
                                                 . 'display:inline-flex;align-items:center;'

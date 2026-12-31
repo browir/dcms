@@ -250,15 +250,15 @@ class IncomingLetter extends Model
     public static function recipientOptions(?int $excludeUserId = null, ?int $companyId = null): array
     {
         return User::query()
-            ->with(['roles', 'department', 'unit'])
+            ->with(['roles', 'company', 'department', 'unit'])
             ->when($excludeUserId, fn ($q) => $q->where('id', '!=', $excludeUserId))
             ->when($companyId, fn ($q) => $q->where('company_id', $companyId))
             ->orderBy('name')
             ->get()
             ->mapWithKeys(function (User $u) {
-                $role = $u->roles->first()?->name ?? 'staf';
+                $role = $u->roleLabel($u->mainRoleName() ?? 'staf');
                 $dept = $u->department?->name ?? $u->unit?->name ?? '';
-                $label = $u->name . ' — ' . ucfirst($role) . ($dept ? " ({$dept})" : '');
+                $label = $u->name . ' — ' . $role . ($dept ? " ({$dept})" : '');
 
                 return [$u->id => $label];
             })

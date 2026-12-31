@@ -57,12 +57,7 @@ class UsersTable
                         'kepala_unit', 'pembuat_surat', 'akses_penomoran' => 'success',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'kepala_unit' => 'Kepala Unit/Ruangan',
-                        'pembuat_surat' => 'Pembuat Surat',
-                        'akses_penomoran' => 'Akses Penomoran',
-                        default => $state,
-                    })
+                    ->formatStateUsing(fn (string $state, User $record): string => $record->roleLabel($state))
                     ->placeholder('—')
                     ->visibleFrom('md'),
                 IconColumn::make('keycloak_sub')

@@ -156,9 +156,9 @@ class Document extends Model implements Auditable
                 ->where('id', '!=', $document->user_id)
                 ->get();
 
-            // Jika tidak ada penerima di departemen, fallback ke kabid & super_admin
+            // Jika tidak ada penerima di departemen, fallback ke kabid perusahaan yang sama & super_admin
             if ($recipients->isEmpty()) {
-                $recipients = User::role(['kabid', 'super_admin'])
+                $recipients = User::query()->kabidOrAdminFor($document->company_id)
                     ->where('id', '!=', $document->user_id)
                     ->get();
             }
@@ -462,25 +462,28 @@ class Document extends Model implements Auditable
     public static function reviewerOptions(?int $excludeUserId = null): array
     {
         return User::query()
-            ->with(['roles', 'department', 'unit'])
+            ->with(['roles', 'company', 'department', 'unit'])
             ->where('is_active', true)
             ->when($excludeUserId, fn (Builder $q) => $q->where('id', '!=', $excludeUserId))
             ->orderBy('name')
             ->get()
             ->mapWithKeys(function (User $u): array {
-                $role = $u->roles->pluck('name')->map(fn (string $r) => match ($r) {
-                    'super_admin' => 'Super Admin',
-                    'direktur' => 'Direktur',
-                    'kabid' => 'Kabid',
-                    'Sekretaris' => 'Sekretaris',
-                    default => ucfirst($r),
-                })->implode(', ');
+                $role = $u->roles->pluck('name')->map(fn (string $r) => $u->roleLabel($r))->implode(', ');
                 $org = $u->unit?->name ?? $u->department?->name;
                 $meta = collect([$role, $org])->filter()->implode(' • ');
 
                 return [$u->id => $meta !== '' ? "{$u->name} ({$meta})" : $u->name];
             })
             ->all();
+    }
+
+    /**
+     * Direktur perusahaan penerbit dokumen ini. Kalau perusahaannya belum punya direktur, tidak
+     * dialihkan ke direktur perusahaan lain (judul dokumen tidak boleh bocor antar perusahaan).
+     */
+    private function companyDirectors(): \Illuminate\Database\Eloquent\Collection
+    {
+        return User::role('direktur')->where('company_id', $this->company_id)->get();
     }
 
     /**
@@ -522,13 +525,7 @@ class Document extends Model implements Auditable
             ]);
 
             // Kirim notifikasi langsung ke Direktur
-            $direkturUsers = User::role('direktur')
-                ->when($this->company_id, fn ($q) => $q->where('company_id', $this->company_id))
-                ->get();
-
-            if ($direkturUsers->isEmpty()) {
-                $direkturUsers = User::role('direktur')->get();
-            }
+            $direkturUsers = $this->companyDirectors();
 
             if ($direkturUsers->isNotEmpty()) {
                 try {
@@ -598,14 +595,7 @@ class Document extends Model implements Auditable
         $this->update($updateData);
 
         // Kirim notifikasi ke para Direktur perusahaan
-        $direkturUsers = User::role('direktur')
-            ->where('company_id', $this->company_id)
-            ->get();
-
-        if ($direkturUsers->isEmpty()) {
-            // Fallback jika direktur tidak diset per company
-            $direkturUsers = User::role('direktur')->get();
-        }
+        $direkturUsers = $this->companyDirectors();
 
         if ($direkturUsers->isNotEmpty()) {
             try {
@@ -725,13 +715,7 @@ class Document extends Model implements Auditable
         if ($isSekretaris) {
             $this->update(['status' => self::STATUS_PENDING_DIREKTUR]);
 
-            $direkturUsers = User::role('direktur')
-                ->when($this->company_id, fn ($q) => $q->where('company_id', $this->company_id))
-                ->get();
-
-            if ($direkturUsers->isEmpty()) {
-                $direkturUsers = User::role('direktur')->get();
-            }
+            $direkturUsers = $this->companyDirectors();
 
             if ($direkturUsers->isNotEmpty()) {
                 try {

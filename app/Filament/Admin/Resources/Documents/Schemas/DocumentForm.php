@@ -590,7 +590,7 @@ class DocumentForm
                                                 $userId = (int) str_replace('user_', '', $state);
                                                 $u = User::with(['roles', 'department', 'unit'])->find($userId);
                                                 if ($u) {
-                                                    $role = $u->roles->first()?->name;
+                                                    $role = $u->mainRoleName();
                                                     $dept = $u->department?->name ?? $u->unit?->name;
                                                     $title = match ($role) {
                                                         'kabid' => $dept ? "Kepala Bidang {$dept}" : 'Kepala Bidang',
@@ -1259,7 +1259,7 @@ class DocumentForm
             ->orderBy('name')
             ->get()
             ->each(function (User $u) use (&$options) {
-                $role = ucfirst($u->roles->first()?->name ?? 'Pejabat');
+                $role = $u->roleLabel($u->mainRoleName() ?? 'Pejabat');
                 $dept = $u->department?->name ?? $u->unit?->name ?? '';
                 $nip = $u->nip ? " (NIP: {$u->nip})" : '';
                 $options["user_{$u->id}"] = "{$u->name} — {$role}" . ($dept ? " ({$dept})" : '') . $nip;

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Admin\Resources\DocumentChangeRequestResource\Pages\CreateDocumentChangeRequest;
 use App\Filament\Admin\Resources\Documents\Schemas\DocumentForm;
 use App\Filament\Admin\Resources\IncomingLetters\IncomingLetterResource;
 use App\Filament\Admin\Resources\LetterNumbers\LetterNumberResource;
@@ -14,13 +15,17 @@ use App\Models\DocumentCategory;
 use App\Models\LetterNumber;
 use App\Models\Unit;
 use App\Models\User;
+use App\Notifications\ChangeRequestSubmittedNotification;
 use App\Notifications\DocumentCreatedNotification;
+use App\Notifications\DocumentSubmittedNotification;
+use App\Services\LetterNumberService;
 use App\Support\RoleAccess;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /** Role pembuat_surat: ambil nomor & buat surat keluar, tanpa surat masuk dan tanpa surat user lain. */
@@ -83,6 +88,7 @@ class PembuatSuratAccessTest extends TestCase
         $this->assertTrue(LetterNumberResource::canViewAny());
         $this->assertTrue($user->can('view', $letter));
         $this->assertFalse($user->can('update', $letter));
+        $this->assertTrue($user->can('View:Agenda') && $user->can('Create:Agenda') && $user->can('Update:Agenda'));
         $this->assertFalse($user->can('ViewAny:IncomingLetter'));
         $this->assertFalse($user->can('View:IncomingLetter'));
         $this->assertFalse(IncomingLetterResource::canAccess());
@@ -132,6 +138,72 @@ class PembuatSuratAccessTest extends TestCase
         Notification::assertNotSentTo($restricted, DocumentCreatedNotification::class);
     }
 
+    public function test_direktur_hanya_dinotifikasi_dokumen_perusahaannya(): void
+    {
+        $director = $this->user('Direktur BJB', 'direktur');
+        $other = Company::create(['name' => 'Perusahaan Lain', 'code' => 'LAIN-X']);
+        $dept = Department::create(['name' => 'Lain', 'code' => 'LAIN-D', 'company_id' => $other->id]);
+        $unit = Unit::create(['name' => 'Unit Lain', 'prefix' => '992', 'department_id' => $dept->id, 'company_id' => $other->id]);
+        Role::findOrCreate('Sekretaris', 'web');
+        $outsider = $this->user('Sekretaris Lain', 'Sekretaris', ['company_id' => $other->id, 'department_id' => $dept->id, 'unit_id' => $unit->id]);
+        $insider = $this->user('Sekretaris BJB', 'Sekretaris');
+
+        $submit = function (User $by, Unit $from): void {
+            $this->actingAs($by);
+            $letter = app(LetterNumberService::class)->issue($from, 'D', today(), 'Uji', by: $by);
+            $document = Document::create(['title' => 'Uji', 'user_id' => $by->id, 'letter_number_id' => $letter->id]);
+            $document->submitForReview();
+            $document->resubmit();
+        };
+
+        Notification::fake();
+        $submit($outsider, $unit);
+        Notification::assertNotSentTo($director, DocumentSubmittedNotification::class);
+
+        $submit($insider, $this->unit);
+        Notification::assertSentTo($director, DocumentSubmittedNotification::class);
+    }
+
+    public function test_kabid_hanya_dinotifikasi_dokumen_perusahaannya(): void
+    {
+        $other = Company::create(['name' => 'Perusahaan Lain', 'code' => 'LAIN-X']);
+        $dept = Department::create(['name' => 'Lain', 'code' => 'LAIN-D', 'company_id' => $other->id]);
+        $unit = Unit::create(['name' => 'Unit Lain', 'prefix' => '992', 'department_id' => $dept->id, 'company_id' => $other->id]);
+        // Departemen kabid sengaja berbeda, supaya yang diuji jalur fallback, bukan anggota departemen.
+        $kabidDept = Department::create(['name' => 'Kabid', 'code' => 'KBD-X', 'company_id' => $this->company->id]);
+        $kabid = $this->user('Kabid BJB', 'kabid', ['department_id' => $kabidDept->id, 'unit_id' => null]);
+        $admin = $this->user('Admin', 'super_admin', ['company_id' => $other->id, 'department_id' => null, 'unit_id' => null]);
+        $outsider = $this->user('Pegawai Lain', 'pegawai', ['company_id' => $other->id, 'department_id' => $dept->id, 'unit_id' => $unit->id]);
+        $insider = $this->user('Pegawai BJB', 'pegawai');
+
+        $create = function (User $by, Unit $from): Document {
+            $this->actingAs($by);
+            $letter = app(LetterNumberService::class)->issue($from, 'D', today(), 'Uji', by: $by);
+
+            return Document::create(['title' => 'Uji', 'user_id' => $by->id, 'letter_number_id' => $letter->id, 'status' => 'approved']);
+        };
+
+        Notification::fake();
+        $foreign = $create($outsider, $unit);
+        Notification::assertNotSentTo($kabid, DocumentCreatedNotification::class);
+        Notification::assertSentTo($admin, DocumentCreatedNotification::class);
+
+        $own = $create($insider, $this->unit);
+        Notification::assertSentTo($kabid, DocumentCreatedNotification::class);
+
+        // Usulan revisi mengikuti perusahaan pemilik dokumen.
+        $propose = fn (Document $d) => Livewire::test(CreateDocumentChangeRequest::class)
+            ->fillForm(['document_id' => $d->id, 'proposed_change' => 'Ubah'])
+            ->call('create')->assertHasNoFormErrors();
+
+        $propose($foreign);
+        Notification::assertNotSentTo($kabid, ChangeRequestSubmittedNotification::class);
+        Notification::assertSentTo($admin, ChangeRequestSubmittedNotification::class);
+
+        $propose($own);
+        Notification::assertSentTo($kabid, ChangeRequestSubmittedNotification::class);
+    }
+
     public function test_manajemen_tetap_melihat_semua_dan_surat_masuk(): void
     {
         $other = $this->issue($this->user('Rekan', 'pembuat_surat'), 'Surat rekan');
@@ -148,7 +220,14 @@ class PembuatSuratAccessTest extends TestCase
         $unitHead = $this->user('Lita Iriyanti, S.Kep, Ns', 'kepala_unit');
         $doctor = $this->user('dr. Mida Ridayanti', 'pegawai');
         $dimas = $this->user('Muhammad Dimas Septian Anugerah S., Amd.Kep', 'pegawai');
-        $boss = $this->user('dr. Hj. Puga Sharaz Wangi, M.A.R.S.', 'direktur');
+        $boss = $this->user('dr. Hj. Puga Sharaz Wangi, M.A.R.S.', 'user');
+        $latif = $this->user('Abdul Latif', 'user');
+        $committee = $this->user('SYARIF HIDAYAT', 'user');
+        $laila = $this->user('Laila Rahmi Jamilah', 'user', ['unit_id' => null]);
+        $lab = Unit::query()->where('prefix', '16')->where('company_id', $this->company->id)->first()
+            ?? Unit::create(['name' => 'Instalasi Laboratorium', 'prefix' => '16', 'department_id' => $this->department->id, 'company_id' => $this->company->id, 'is_active' => true]);
+        $komkep = Unit::query()->where('prefix', '38')->where('company_id', $this->company->id)->first()
+            ?? Unit::create(['name' => 'Komite Keperawatan', 'prefix' => '38', 'department_id' => Department::create(['name' => 'Komite Banjarbaru', 'code' => 'KOM-X', 'company_id' => $this->company->id])->id, 'company_id' => $this->company->id, 'is_active' => true]);
         $noUnit = $this->user('Geby Pathia, S.Tr.K.L', 'pegawai', ['unit_id' => null]);
         $hasOther = $this->user('Haifi Ribani, S.Kom', 'kabid');
         $similar = $this->user('Risma Yanti', 'pegawai');
@@ -156,15 +235,29 @@ class PembuatSuratAccessTest extends TestCase
 
         $this->artisan('surat:beri-akses', ['--dry-run' => true])->assertSuccessful();
         $this->assertSame(['kepala_unit'], $unitHead->fresh()->getRoleNames()->all());
+        $this->assertSame($this->unit->id, $committee->fresh()->unit_id);
 
         $this->artisan('surat:beri-akses', ['--pilih' => ["Siti Rahmah={$twins[1]->id}"]])
-            ->expectsConfirmation('Terapkan role ke 5 akun di atas?', 'yes')
+            ->expectsConfirmation('Terapkan ke 8 akun di atas?', 'yes')
             ->assertSuccessful();
 
-        foreach ([$unitHead, $doctor, $dimas, $twins[1]] as $user) {
+        foreach ([$unitHead, $doctor, $dimas, $committee, $laila, $twins[1]] as $user) {
             $this->assertSame(['pembuat_surat'], $user->fresh()->getRoleNames()->all(), $user->name);
         }
-        $this->assertEqualsCanonicalizing(['direktur', 'akses_penomoran'], $boss->fresh()->getRoleNames()->all());
+        $boss = $boss->fresh();
+        $this->assertEqualsCanonicalizing(['user', 'direktur', 'akses_penomoran'], $boss->getRoleNames()->all());
+        $this->assertSame('direktur', $boss->mainRoleName());
+        $this->assertSame('Direktur RSUSM Banjarbaru', $boss->roleLabel('direktur'));
+        $this->assertStringContainsString('Direktur RSUSM Banjarbaru', Document::reviewerOptions()[$boss->id]);
+        $this->assertTrue($latif->fresh()->hasRole('kabid'));
+        $this->assertSame('Kabid Uji RSUSM Banjarbaru', $latif->fresh()->roleLabel('kabid'));
+
+        $this->assertSame($lab->id, $laila->fresh()->unit_id);
+
+        // Nomor surat komite memakai kode komite, bukan kode unit asal.
+        $committee = $committee->fresh();
+        $this->assertSame([$komkep->id, $komkep->department_id], [$committee->unit_id, $committee->department_id]);
+        $this->assertStringContainsString('/D.38/', $this->issue($committee, 'Surat komite')->nomor);
         foreach ([$noUnit, $similar, $twins[0]] as $user) {
             $this->assertSame(['pegawai'], $user->fresh()->getRoleNames()->all(), $user->name);
         }

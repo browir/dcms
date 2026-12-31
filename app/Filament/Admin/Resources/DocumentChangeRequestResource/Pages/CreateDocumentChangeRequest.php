@@ -48,8 +48,8 @@ class CreateDocumentChangeRequest extends CreateRecord
     {
         $record = $this->record;
 
-        // Notify admins & kabid
-        $admins = User::role(['super_admin', 'kabid'])->get();
+        // Notify admins & kabid (perusahaan pemilik dokumen)
+        $admins = User::query()->kabidOrAdminFor($record->document?->company_id)->get();
         if ($admins->isNotEmpty()) {
             try {
                 Notification::send($admins, new ChangeRequestSubmittedNotification($record));

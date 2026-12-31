@@ -138,7 +138,28 @@ class RoleAccess
         return [
             ...array_values(array_diff(self::PEGAWAI, ['ViewAny:IncomingLetter', 'View:IncomingLetter'])),
             ...self::AKSES_PENOMORAN,
+            // Agenda: sudah dimiliki role "user" di server, jangan hilang saat rolenya diganti.
+            'View:Agenda',
+            'Create:Agenda',
+            'Update:Agenda',
         ];
+    }
+
+    /**
+     * Buat role beserta izin dasarnya HANYA kalau belum ada, supaya izin yang diatur admin tidak ditimpa.
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public static function ensureExists(string $name, array $permissions): void
+    {
+        if (Role::query()->where('name', $name)->where('guard_name', 'web')->exists()) {
+            return;
+        }
+
+        Role::create(['name' => $name, 'guard_name' => 'web'])->givePermissionTo(
+            collect($permissions)->unique()->map(fn (string $p) => Permission::findOrCreate($p, 'web'))
+        );
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
     /** Role pembuat_surat & akses_penomoran + izinnya (dipakai migrasi & command pemberian role). */
