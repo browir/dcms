@@ -149,6 +149,33 @@ class LetterNumberService
         }, 5); // retry otomatis saat deadlock
     }
 
+    /**
+     * Mundurkan counter ke nomor terakhir yang tersisa sebelum $letter dihapus. Counter dikunci dulu
+     * supaya nomor yang sedang diambil user lain ikut terhitung dan urutannya tidak terpakai dua kali.
+     */
+    public function rewindCounterFor(LetterNumber $letter): void
+    {
+        if (! $letter->nomor_urut) {
+            return;
+        }
+
+        $year = $letter->tanggal_surat?->year ?? now()->year;
+        $key = ['company_id' => $letter->company_id, 'year' => $year];
+
+        DB::transaction(function () use ($letter, $year, $key) {
+            DB::table('letter_number_counters')->where($key)->lockForUpdate()->value('last_number');
+
+            $last = LetterNumber::query()
+                ->where('company_id', $letter->company_id)
+                ->whereYear('tanggal_surat', $year)
+                ->whereKeyNot($letter->id)
+                ->lockForUpdate()
+                ->max('nomor_urut') ?? 0;
+
+            DB::table('letter_number_counters')->where($key)->update(['last_number' => $last, 'updated_at' => now()]);
+        }, 5);
+    }
+
     /** Pratinjau nomor berikutnya tanpa memakai counter (untuk form). */
     public function preview(?Company $company, JenisSurat|string|null $jenis, ?Unit $unit, ?Carbon $tanggal): string
     {

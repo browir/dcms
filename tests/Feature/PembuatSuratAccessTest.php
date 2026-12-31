@@ -29,6 +29,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -110,7 +111,7 @@ class PembuatSuratAccessTest extends TestCase
         Livewire::test(ListLetterNumbers::class)
             ->assertCanSeeTableRecords([$own])
             ->assertCanNotSeeTableRecords([$other])
-            ->searchTable('Rahasia')
+            ->searchTable('Ra')
             ->assertCountTableRecords(0);
 
         // ?nomor_surat=ID / state form yang dimanipulasi
@@ -194,14 +195,83 @@ class PembuatSuratAccessTest extends TestCase
         Role::findOrCreate('Sekretaris', 'web')->givePermissionTo(['ViewAny:Document', 'View:Document', 'Update:Document']);
         $foreign = $this->user('Sekretaris Lain', 'Sekretaris', ['company_id' => $other->id]);
         $this->assertFalse($foreign->can('update', $document));
+        $this->actingAs($foreign);
+        $this->assertFalse(Document::query()->access()->whereKey($document->id)->exists());
 
-        foreach ([$this->user('Sekretaris', 'Sekretaris'), $this->user('Admin', 'super_admin')] as $user) {
+        // Sekretaris satu perusahaan tetapi beda departemen & unit tetap bisa membuka dokumennya.
+        $secretaryDept = Department::create(['name' => 'Umum', 'code' => 'UMUM-X', 'company_id' => $this->company->id]);
+        $secretary = $this->user('Sekretaris', 'Sekretaris', ['department_id' => $secretaryDept->id, 'unit_id' => null]);
+        $this->actingAs($this->user('Kabid Lain', 'kabid', ['department_id' => $secretaryDept->id, 'unit_id' => null]));
+        $this->assertFalse(Document::query()->access()->whereKey($document->id)->exists());
+
+        foreach ([$secretary, $this->user('Admin', 'super_admin')] as $user) {
             $this->actingAs($user);
             Livewire::test(ViewDocument::class, ['record' => $document->id])->assertActionVisible('edit');
             Livewire::test(EditDocument::class, ['record' => $document->id])->assertOk()
                 ->fillForm(['title' => 'Diperbaiki '.$user->name])->call('save')->assertHasNoFormErrors();
             $this->assertSame('Diperbaiki '.$user->name, $document->refresh()->title);
         }
+    }
+
+    public function test_daftar_menampilkan_dokumen_perusahaan_dengan_judul_disamarkan(): void
+    {
+        Notification::fake();
+        $make = function (User $by, string $title): Document {
+            $letter = $this->issue($by, $title);
+
+            return Document::create(['title' => $title, 'user_id' => $by->id, 'letter_number_id' => $letter->id, 'status' => 'approved', 'content' => 'isi '.$title]);
+        };
+        $me = $this->user('Karu', RoleAccess::PEMBUAT_SURAT_ROLE);
+        $mine = $make($me, 'Judul Milikku');
+        $theirs = $make($this->user('Rekan', RoleAccess::PEMBUAT_SURAT_ROLE), 'Judul Rahasia');
+
+        $other = Company::create(['name' => 'Perusahaan Lain', 'code' => 'LAIN-Z']);
+        $dept = Department::create(['name' => 'Lain', 'code' => 'LAIN-Z', 'company_id' => $other->id]);
+        $unit = Unit::create(['name' => 'Unit Z', 'prefix' => '993', 'department_id' => $dept->id, 'company_id' => $other->id]);
+        $outsider = $this->user('Orang Luar', 'pegawai', ['company_id' => $other->id, 'department_id' => $dept->id, 'unit_id' => $unit->id]);
+        $this->actingAs($outsider);
+        $letter = app(LetterNumberService::class)->issue($unit, 'D', today(), 'Luar', by: $outsider);
+        $foreign = Document::create(['title' => 'Judul Luar', 'user_id' => $outsider->id, 'letter_number_id' => $letter->id, 'status' => 'approved']);
+
+        // Role "user" di server punya izin hapus; baris samaran tetap tidak boleh dihapus.
+        $legacy = $this->user('User Lama', 'pegawai');
+        $legacy->givePermissionTo(Permission::findOrCreate('Delete:Document', 'web'), Permission::findOrCreate('DeleteAny:Document', 'web'));
+
+        foreach ([$me, $legacy] as $user) {
+            $this->actingAs($user);
+            Livewire::test(ListDocuments::class)
+                ->assertCanSeeTableRecords([$mine, $theirs])
+                ->assertCanNotSeeTableRecords([$foreign])
+                ->assertSee($theirs->code_number)
+                ->assertSee('Judul dirahasiakan')
+                ->assertDontSee('Judul Rahasia')
+                ->searchTable('Ra')->assertCanNotSeeTableRecords([$theirs])
+                ->searchTable(mb_substr($theirs->code_number, 1, 2))->assertCanSeeTableRecords([$theirs]);
+            // Cache visibilitas Filament dikosongkan karena memakai spl_object_id dari baris yang sudah dirender.
+            $list = Livewire::test(ListDocuments::class)->instance();
+            foreach (['view', 'edit', 'delete', 'convert', 'download', 'toggle_bookmark', 'process'] as $name) {
+                $action = $list->getTable()->getAction($name)->record($list->getTableRecord((string) $theirs->id));
+                $action->clearVisibilityCache();
+                $this->assertTrue($action->isHidden(), $name);
+            }
+            Livewire::test(ListDocuments::class)->mountTableAction('delete', $theirs->getKey())->assertTableActionNotMounted('delete');
+            $row = Document::query()->listed()->find($theirs->id);
+            $this->assertSame([$theirs->code_number, 'approved', $this->unit->id], [$row->code_number, $row->status, $row->unit_id]);
+            $this->assertSame([null, null, null, null], [$row->content, $row->user_id, $row->user, $row->department]);
+            try {
+                Livewire::test(ViewDocument::class, ['record' => $theirs->id]);
+                $this->fail('Halaman detail dokumen orang lain tidak boleh terbuka.');
+            } catch (ModelNotFoundException) {
+            }
+            $this->assertFalse(Document::query()->access()->whereKey($theirs->id)->exists());
+        }
+
+        Livewire::test(ListDocuments::class)->callTableBulkAction('delete', [$theirs]);
+        $this->assertNotSoftDeleted($theirs);
+        $this->assertSame('Judul Rahasia', $theirs->refresh()->title);
+
+        $this->actingAs($me);
+        Livewire::test(ListDocuments::class)->assertSee('Judul Milikku')->assertTableActionVisible('view', $mine);
     }
 
     public function test_kabid_hanya_dinotifikasi_dokumen_perusahaannya(): void

@@ -9,6 +9,7 @@ use App\Filament\Admin\Resources\LetterNumbers\Pages\ListLetterNumbers;
 use App\Models\Document;
 use App\Models\DocumentCategory;
 use App\Models\LetterNumber;
+use App\Services\LetterNumberService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -226,22 +227,7 @@ class LetterNumberResource extends Resource
                         ->modalSubmitActionLabel('Ya, Hapus Nomor')
                         ->visible(fn (LetterNumber $record): bool => auth()->user()?->can('delete', $record) ?? false)
                         ->before(function (LetterNumber $record): void {
-                            if ($record->nomor_urut) {
-                                $year = $record->tanggal_surat ? $record->tanggal_surat->year : now()->year;
-                                $maxRemaining = LetterNumber::query()
-                                    ->where('company_id', $record->company_id)
-                                    ->whereYear('tanggal_surat', $year)
-                                    ->where('id', '!=', $record->id)
-                                    ->max('nomor_urut') ?? 0;
-
-                                DB::table('letter_number_counters')
-                                    ->where('company_id', $record->company_id)
-                                    ->where('year', $year)
-                                    ->update([
-                                        'last_number' => $maxRemaining,
-                                        'updated_at'  => now(),
-                                    ]);
-                            }
+                            app(LetterNumberService::class)->rewindCounterFor($record);
                         })
                         ->successNotificationTitle('Nomor dokumen berhasil dihapus'),
                 ])

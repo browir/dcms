@@ -26,7 +26,7 @@
         'hybrid' => 'Gabungan',
         default  => 'Dokumen',
     };
-    $deptName      = $record->department?->name ?? '—';
+    $deptName      = ($record->isMasked ? $record->unit?->name : $record->department?->name) ?? '—';
     $dateFormatted = $record->created_at ? $record->created_at->format('d/m/Y H:i') : '—';
     $hasProcess    = !empty(\App\Filament\Admin\Resources\Documents\Tables\DocumentsTable::getProcessOptions($record));
 @endphp
@@ -90,7 +90,7 @@
                     <div style="font-size:11px;font-weight:600;color:#334155;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $categoryPrefix ? $categoryPrefix.' · ' : '' }}{{ $typeLabel }}</div>
                 </div>
                 <div>
-                    <div style="font-size:9px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">DEPARTEMEN</div>
+                    <div style="font-size:9px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;">{{ $record->isMasked ? 'UNIT' : 'DEPARTEMEN' }}</div>
                     <div style="font-size:11px;font-weight:600;color:#334155;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $deptName }}</div>
                 </div>
             </div>
@@ -100,7 +100,8 @@
             </div>
         </div>
 
-        {{-- FOOTER --}}
+        {{-- FOOTER (baris yang disamarkan tidak punya tindakan) --}}
+        @unless ($record->isMasked)
         <div style="padding:8px 12px;background:#f8fafc;border-top:1px solid #f1f5f9;display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:nowrap;white-space:nowrap;">
             @if($hasProcess)
                 <button type="button" x-data="{}" x-on:click="$event.stopPropagation();$event.preventDefault();var row=$el.closest('tr');if(row){var btn=row.querySelector('[data-process-action]');if(btn){btn.click();return;}}$wire.mountTableAction('process','{{ $record->getKey() }}');" title="Proses Dokumen" style="display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:4px 10px;height:30px;border-radius:9999px;border:1px solid #2563eb;color:#fff;background:#2563eb;font-size:11px;font-weight:700;cursor:pointer;position:relative;z-index:20;flex-shrink:0;">
@@ -126,5 +127,6 @@
                 <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
             </button>
         </div>
+        @endunless
     </div>
 </div>

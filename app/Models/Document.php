@@ -1010,6 +1010,68 @@ class Document extends Model implements Auditable
             ->first();
     }
 
+    /** Baris daftar yang isinya tidak boleh dilihat user ini (lihat scopeListed). */
+    public bool $isMasked = false;
+
+    /** Baris yang disamarkan hanya memuat nomor, kategori, unit, status, dan tanggal; sisanya dikosongkan. */
+    private const MASKED_VISIBLE = [
+        'id', 'code_number', 'letter_number_id', 'jenis_surat', 'tanggal_surat', 'category_id', 'company_id',
+        'unit_id', 'status', 'created_at', 'deleted_at',
+    ];
+
+    /**
+     * Khusus tabel daftar dokumen: semua dokumen perusahaan user tampil, tetapi yang tidak boleh ia
+     * buka (di luar scopeAccess) disamarkan. Halaman detail, unduh, dan pencarian global tetap access().
+     */
+    public function scopeListed(Builder $query): Builder
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        if (! $user?->company_id || $user->hasRole('super_admin')) {
+            return $query->access();
+        }
+
+        return $query
+            ->where(fn (Builder $q) => $q
+                ->where($query->qualifyColumn('company_id'), $user->company_id)
+                ->orWhere(fn (Builder $own) => $own->access()))
+            ->afterQuery(function ($documents) {
+                $documents = collect($documents)->whereInstanceOf(self::class);
+
+                if ($documents->isEmpty()) {
+                    return;
+                }
+
+                $readable = self::withTrashed()->access()->whereKey($documents->map->getKey()->all())->pluck('id')->flip();
+                $documents->reject(fn (self $d) => $readable->has($d->id))->each(fn (self $d) => $d->mask());
+            });
+    }
+
+    private function mask(): void
+    {
+        $attributes = $this->getAttributes();
+
+        foreach (array_diff(array_keys($attributes), self::MASKED_VISIBLE) as $key) {
+            $attributes[$key] = null;
+        }
+
+        $this->setRawAttributes([...$attributes, 'title' => 'Judul dirahasiakan'], true);
+        foreach (['user', 'updatedByUser', 'department'] as $relation) {
+            $this->setRelation($relation, null);
+        }
+        $this->setRelation('allowedUnits', $this->newCollection());
+        $this->isMasked = true;
+    }
+
+    /** Pencarian di daftar: judul/isi hanya dari dokumen yang boleh dibuka, sisanya cukup lewat nomor. */
+    public function scopeListedSearch(Builder $query, string $search): Builder
+    {
+        return $query->where(fn (Builder $q) => $q
+            ->where(fn (Builder $own) => $own->access()->fullTextSearch($search))
+            ->orWhere('code_number', 'LIKE', '%'.trim($search).'%'));
+    }
+
     public function scopeAccess(Builder $query)
     {
         /** @var User|null $user */
@@ -1070,6 +1132,12 @@ class Document extends Model implements Auditable
                         });
                     }
                 });
+
+            // Sekretaris: semua dokumen perusahaannya sendiri, termasuk non-publik, karena hanya
+            // Sekretaris & super_admin yang boleh memperbaiki dokumen tersimpan (DocumentPolicy::update).
+            if ($user->company_id && $user->hasRole('Sekretaris')) {
+                $q->orWhere('company_id', $user->company_id);
+            }
 
             // Cabang 4: Granular unit access (via allowedUnits pivot)
             if ($user->unit_id) {

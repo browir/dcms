@@ -51,7 +51,7 @@ class DocumentsTable
                     'bookmarks as is_bookmarked' => fn (Builder $bookmarkQuery): Builder => $bookmarkQuery
                         ->where('user_id', Auth::id() ?? 0),
                 ]))
-            ->recordUrl(fn (Document $record): string => DocumentResource::getUrl('view', ['record' => $record]))
+            ->recordUrl(fn (Document $record): ?string => $record->isMasked ? null : DocumentResource::getUrl('view', ['record' => $record]))
             ->columns([
                 IconColumn::make('is_bookmarked')
                     ->label('')
@@ -71,9 +71,10 @@ class DocumentsTable
                     ->label('Dokumen')
                     ->view('filament.tables.columns.document-mobile-card')
                     ->searchable(query: function (Builder $query, string $search): Builder {
-                        return $query->fullTextSearch($search);
+                        return $query->listedSearch($search);
                     })
-                    ->sortable()
+                    // Urutan judul bisa membocorkan judul yang disamarkan.
+                    ->sortable(! Auth::user()?->isRegularUser())
                     ->grow(),
 
                 TextColumn::make('jenis_surat')
@@ -333,8 +334,8 @@ class DocumentsTable
                     ->extraAttributes(['class' => 'hidden md:inline-flex', 'data-process-action' => 'true']),
 
                 ActionGroup::make([
-                    ViewAction::make()->label('Lihat detail'),
-                    EditAction::make()->label('Edit'),
+                    ViewAction::make()->label('Lihat detail')->hidden(fn (Document $record): bool => $record->isMasked),
+                    EditAction::make()->label('Edit')->hidden(fn (Document $record): bool => $record->isMasked),
                     DeleteAction::make()
                         ->label('Hapus')
                         ->icon('heroicon-o-trash'),
@@ -346,6 +347,7 @@ class DocumentsTable
                         ->icon('heroicon-o-trash'),
 
                     Action::make('toggle_bookmark')
+                        ->hidden(fn (Document $record): bool => $record->isMasked)
                         ->icon(fn (Document $record): string => (int) ($record->is_bookmarked ?? 0) > 0
                             ? 'heroicon-s-bookmark'
                             : 'heroicon-o-bookmark')
@@ -390,9 +392,10 @@ class DocumentsTable
 
                             return $disk->download((string) $record->file_path);
                         })
-                        ->visible(fn (Document $record) => ! empty($record->file_path)),
+                        ->visible(fn (Document $record) => ! $record->isMasked && ! empty($record->file_path)),
 
                     Action::make('convert')
+                        ->hidden(fn (Document $record): bool => $record->isMasked)
                         ->label('Unduh sebagai PDF / Word')
                         ->icon('heroicon-o-arrow-path-rounded-square')
                         ->modalWidth('md')
@@ -439,9 +442,9 @@ class DocumentsTable
 
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                    ForceDeleteBulkAction::make(),
-                    RestoreBulkAction::make(),
+                    DeleteBulkAction::make()->authorizeIndividualRecords('delete'),
+                    ForceDeleteBulkAction::make()->authorizeIndividualRecords('forceDelete'),
+                    RestoreBulkAction::make()->authorizeIndividualRecords('restore'),
                 ]),
             ])
             ->emptyStateIcon('heroicon-o-document-text')
@@ -461,7 +464,7 @@ class DocumentsTable
         /** @var User|null $user */
         $user = Auth::user();
 
-        if (! $user) {
+        if (! $user || $record->isMasked) {
             return $options;
         }
 

@@ -20,7 +20,7 @@ class DocumentPolicy
 
     public function view(AuthUser $authUser, Document $document): bool
     {
-        if (! $authUser->can('View:Document')) {
+        if ($document->isMasked || ! $authUser->can('View:Document')) {
             return false;
         }
 
@@ -51,7 +51,8 @@ class DocumentPolicy
             return true;
         }
 
-        return $authUser->hasRole('Sekretaris')
+        return ! $document->isMasked
+            && $authUser->hasRole('Sekretaris')
             && $authUser->can('Update:Document')
             && ($document->user_id === $authUser->id
                 || ($authUser->company_id && $document->company_id === $authUser->company_id));
@@ -98,7 +99,7 @@ class DocumentPolicy
             return true;
         }
 
-        return $authUser->can('Delete:Document');
+        return ! $document->isMasked && $authUser->can('Delete:Document');
     }
 
     public function deleteAny(AuthUser $authUser): bool
@@ -116,7 +117,7 @@ class DocumentPolicy
             return true;
         }
 
-        return $authUser->can('Restore:Document');
+        return ! $document->isMasked && $authUser->can('Restore:Document');
     }
 
     public function forceDelete(AuthUser $authUser, Document $document): bool
@@ -125,7 +126,7 @@ class DocumentPolicy
             return true;
         }
 
-        return $authUser->can('ForceDelete:Document');
+        return ! $document->isMasked && $authUser->can('ForceDelete:Document');
     }
 
     public function forceDeleteAny(AuthUser $authUser): bool

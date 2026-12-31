@@ -38,6 +38,12 @@ class ListDocuments extends ListRecords
         return DocumentCategory::KELOMPOK[$this->kelompok] ?? parent::getBreadcrumb();
     }
 
+    /** Semua dokumen perusahaan tampil; yang tidak boleh dibuka user ini disamarkan. */
+    protected function getTableQuery(): Builder
+    {
+        return Document::query()->listed();
+    }
+
     private function inKelompok(Builder $query): Builder
     {
         return $query->when(
