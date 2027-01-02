@@ -55,6 +55,12 @@
                 <div class="dcms-mcard-label">Unit</div>
                 <div class="dcms-mcard-value">{{ $record->unit?->name ?? '—' }}</div>
             </div>
+            @if (auth()->user()?->readsAllLetterNumbers())
+                <div class="dcms-mcard-span">
+                    <div class="dcms-mcard-label">Diambil oleh</div>
+                    <div class="dcms-mcard-value">{{ $record->creator?->name ?? '—' }}</div>
+                </div>
+            @endif
         </div>
         @if ($canFill)
             <div class="dcms-mcard-foot">

@@ -127,6 +127,9 @@ class NomorDokumenSamaranTest extends TestCase
 
         foreach (['Sekretaris', 'super_admin'] as $role) {
             $this->actingAs($this->user($role, $role));
+            $page = Livewire::test(ListLetterNumbers::class)->assertTableColumnStateSet('creator.name', 'rekan', $theirs);
+            $this->assertSame('md', $page->instance()->getTable()->getColumn('creator.name')->getVisibleFrom());
+            $this->assertStringContainsString('Diambil oleh</div>', $page->html()); // kartu HP
             Livewire::test(ListLetterNumbers::class)->assertTableColumnVisible('judul_surat')->assertTableColumnVisible('deskripsi')->assertSee(['Zamrud', 'Tujuan Zamrud', 'Deskripsi Zamrud'])
                 ->searchTable('Zamrud')->assertCanSeeTableRecords([$theirs]);
         }

@@ -127,7 +127,9 @@ class LetterNumberResource extends Resource
                 TextColumn::make('creator.name')
                     ->label('Diambil oleh')
                     ->placeholder('—')
-                    ->visibleFrom('2xl'),
+                    ->wrap()
+                    // Sekretaris & super_admin perlu tahu pembuatnya di semua ukuran layar desktop.
+                    ->visibleFrom(auth()->user()?->readsAllLetterNumbers() ? 'md' : '2xl'),
 
                 TextColumn::make('status')
                     ->label('Dokumen')
