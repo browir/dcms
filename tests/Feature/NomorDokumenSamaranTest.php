@@ -88,6 +88,16 @@ class NomorDokumenSamaranTest extends TestCase
                 ->assertDontSee('Zamrud')
                 ->assertDontSee('dirahasiakan');
 
+            // Kolom isi hilang di daftar bersama, tetap ada di tab nomor milik sendiri.
+            $page = Livewire::test(ListLetterNumbers::class);
+            foreach (['judul_surat', 'deskripsi'] as $column) {
+                $page->assertTableColumnHidden($column);
+            }
+            $page->set('activeTab', 'saya')->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$theirs])
+                ->assertTableColumnVisible('judul_surat')->assertTableColumnVisible('deskripsi')
+                ->assertSee('Judul / Tujuan')
+                ->set('activeTab', 'semua')->assertTableColumnHidden('judul_surat')->assertDontSee('Judul / Tujuan');
+
             foreach (['Zamrud', 'Tujuan Zam'] as $guess) {
                 Livewire::test(ListLetterNumbers::class)->searchTable($guess)->assertCountTableRecords(0);
             }
@@ -117,7 +127,7 @@ class NomorDokumenSamaranTest extends TestCase
 
         foreach (['Sekretaris', 'super_admin'] as $role) {
             $this->actingAs($this->user($role, $role));
-            Livewire::test(ListLetterNumbers::class)->assertSee(['Zamrud', 'Tujuan Zamrud', 'Deskripsi Zamrud'])
+            Livewire::test(ListLetterNumbers::class)->assertTableColumnVisible('judul_surat')->assertTableColumnVisible('deskripsi')->assertSee(['Zamrud', 'Tujuan Zamrud', 'Deskripsi Zamrud'])
                 ->searchTable('Zamrud')->assertCanSeeTableRecords([$theirs]);
         }
     }

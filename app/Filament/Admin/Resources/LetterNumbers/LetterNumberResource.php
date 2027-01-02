@@ -95,6 +95,7 @@ class LetterNumberResource extends Resource
 
                 TextColumn::make('judul_surat')
                     ->label('Judul / Tujuan')
+                    ->visible(fn ($livewire): bool => self::showsContent($livewire))
                     ->grow()
                     ->description(fn (LetterNumber $record): ?string => filled($record->tujuan) ? "Tujuan: {$record->tujuan}" : null)
                     // Judul/tujuan yang disamarkan tidak boleh bisa ditebak lewat pencarian.
@@ -107,6 +108,7 @@ class LetterNumberResource extends Resource
 
                 TextColumn::make('deskripsi')
                     ->label('Deskripsi')
+                    ->visible(fn ($livewire): bool => self::showsContent($livewire))
                     ->limit(80)
                     ->tooltip(fn (LetterNumber $record): ?string => $record->deskripsi)
                     ->wrap()
@@ -250,6 +252,13 @@ class LetterNumberResource extends Resource
             ])
             ->emptyStateHeading('Belum ada nomor dokumen')
             ->emptyStateDescription('Ambil nomor dokumen dulu, lalu isi dokumen resminya ke nomor tersebut.');
+    }
+
+    /** Kolom isi nomor: user lain hanya melihatnya di tab "Diambil saya", yang semua barisnya miliknya. */
+    private static function showsContent(mixed $livewire): bool
+    {
+        return (auth()->user()?->readsAllLetterNumbers() ?? false)
+            || data_get($livewire, 'activeTab') === 'saya';
     }
 
     public static function jenisBadge(JenisSurat $jenis): HtmlString

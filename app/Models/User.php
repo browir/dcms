@@ -338,6 +338,12 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
         return $companyId !== null && (int) $this->company_id === $companyId && $this->hasRole('Sekretaris');
     }
 
+    /** Judul, tujuan & deskripsi semua nomor dokumen hanya dibaca Sekretaris & super_admin. */
+    public function readsAllLetterNumbers(): bool
+    {
+        return $this->hasRole(['super_admin', 'Sekretaris']);
+    }
+
     /** Role yang mewakili jabatan: role jabatan didahulukan dari role dasar/tambahan. */
     public function mainRoleName(): ?string
     {

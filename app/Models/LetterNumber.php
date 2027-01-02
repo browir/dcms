@@ -187,7 +187,7 @@ class LetterNumber extends Model
         /** @var User|null $user */
         $user = Auth::user();
 
-        if (! $user || $user->hasRole(['super_admin', 'Sekretaris'])) {
+        if (! $user || $user->readsAllLetterNumbers()) {
             return $query;
         }
 
