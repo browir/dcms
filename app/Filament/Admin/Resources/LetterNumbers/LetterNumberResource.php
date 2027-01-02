@@ -75,12 +75,15 @@ class LetterNumberResource extends Resource
             ->columns([
                 TextColumn::make('nomor')
                     ->label('Nomor Dokumen')
-                    // Desktop: nomor; mobile: kartu ringkas (kolom lain disembunyikan di mobile)
+                    // Desktop: nomor (+ badge bila manual); mobile: kartu ringkas (kolom lain disembunyikan di mobile)
                     ->view('filament.tables.columns.letter-number-card')
                     ->searchable(),
 
+                // Metode & Unit hanya punya kolom sendiri bila kolom Judul tidak tampil; selain itu
+                // metode manual terlihat dari badge di nomor dan unit ditulis di bawah nama pengambil.
                 TextColumn::make('numbering_type')
                     ->label('Metode')
+                    ->hidden(fn ($livewire): bool => self::showsContent($livewire))
                     ->badge()
                     ->formatStateUsing(fn ($state): string => $state === LetterNumber::NUMBERING_MANUAL ? 'Manual' : 'Otomatis')
                     ->color(fn ($state): string => $state === LetterNumber::NUMBERING_MANUAL ? 'warning' : 'gray')
@@ -97,6 +100,8 @@ class LetterNumberResource extends Resource
                     ->label('Judul / Tujuan')
                     ->visible(fn ($livewire): bool => self::showsContent($livewire))
                     ->grow()
+                    // Lebar konten dibatasi 1400px di semua monitor; tanpa ini judul terjepit kolom lain.
+                    ->extraCellAttributes(['style' => 'min-width:17rem'])
                     ->description(fn (LetterNumber $record): ?string => filled($record->tujuan) ? "Tujuan: {$record->tujuan}" : null)
                     // Judul/tujuan yang disamarkan tidak boleh bisa ditebak lewat pencarian.
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(fn (Builder $q) => $q
@@ -112,10 +117,12 @@ class LetterNumberResource extends Resource
                     ->limit(80)
                     ->tooltip(fn (LetterNumber $record): ?string => $record->deskripsi)
                     ->wrap()
-                    ->visibleFrom('lg'),
+                    ->extraCellAttributes(['style' => 'min-width:10rem'])
+                    ->visibleFrom('xl'),
 
                 TextColumn::make('unit.name')
                     ->label('Unit')
+                    ->hidden(fn ($livewire): bool => self::showsContent($livewire))
                     ->visibleFrom('2xl'),
 
                 TextColumn::make('tanggal_surat')
@@ -125,9 +132,11 @@ class LetterNumberResource extends Resource
                     ->visibleFrom('md'),
 
                 TextColumn::make('creator.name')
-                    ->label('Diambil oleh')
+                    ->label(fn ($livewire): string => self::showsContent($livewire) ? 'Diambil oleh / Unit' : 'Diambil oleh')
                     ->placeholder('—')
+                    ->description(fn (LetterNumber $record, $livewire): ?string => self::showsContent($livewire) ? $record->unit?->name : null)
                     ->wrap()
+                    ->extraCellAttributes(['style' => 'min-width:10rem'])
                     // Sekretaris & super_admin perlu tahu pembuatnya di semua ukuran layar desktop.
                     ->visibleFrom(auth()->user()?->readsAllLetterNumbers() ? 'md' : '2xl'),
 
