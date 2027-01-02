@@ -32,6 +32,7 @@ class LetterNumber extends Model
         'tanggal_surat',
         'judul_surat',
         'perihal',
+        'tujuan',
         'deskripsi',
         'is_external',
         'created_by',
@@ -88,6 +89,22 @@ class LetterNumber extends Model
         return $this->hasOne(Document::class)->withTrashed();
     }
 
+    /**
+     * Ubah judul/tujuan nomor yang sudah terbit; judul dokumen yang memakai nomor ini ikut disamakan.
+     *
+     * @param  array{judul_surat?: string, tujuan?: string|null}  $data
+     */
+    public function updateHeading(array $data): void
+    {
+        DB::transaction(function () use ($data): void {
+            $this->update(array_intersect_key($data, array_flip(['judul_surat', 'tujuan'])));
+
+            if (isset($data['judul_surat'])) {
+                $this->document?->update(['title' => $data['judul_surat']]);
+            }
+        });
+    }
+
     /** Kegiatan unit yang memakai nomor ini sebagai surat pemberitahuan. */
     public function agenda(): HasOne
     {
@@ -136,7 +153,14 @@ class LetterNumber extends Model
         /** @var User|null $user */
         $user = Auth::user();
 
-        $query->ownedIfRestricted();
+        return $query->ownedIfRestricted()->inUserCompany();
+    }
+
+    /** Semua perusahaan untuk admin global, selain itu perusahaan user sendiri. */
+    public function scopeInUserCompany(Builder $query): Builder
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
 
         if (! $user || $user->hasRole('super_admin') || $user->can('view_all_companies_data')) {
             return $query;
@@ -145,9 +169,59 @@ class LetterNumber extends Model
         return $query->where('company_id', $user->company_id);
     }
 
+    /** Judul, tujuan & deskripsi nomor ini milik user lain dan dikosongkan (lihat scopeMaskUnreadable). */
+    public bool $isMasked = false;
+
+    /**
+     * Khusus halaman Nomor Dokumen: semua nomor di perusahaan user tampil, termasuk untuk
+     * pembuat_surat, tetapi judul, tujuan & deskripsi milik user lain dikosongkan, kecuali bagi Sekretaris & super_admin.
+     */
+    public function scopeListed(Builder $query): Builder
+    {
+        return $query->inUserCompany()->maskUnreadable();
+    }
+
+    /** Nomor yang isinya boleh dibaca: milik sendiri atau dipakai dokumen sendiri; Sekretaris & super_admin semuanya. */
+    public function scopeReadable(Builder $query): Builder
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        if (! $user || $user->hasRole(['super_admin', 'Sekretaris'])) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $q) => $q
+            ->where($query->qualifyColumn('created_by'), $user->id)
+            ->orWhereHas('document', fn (Builder $d) => $d->where('user_id', $user->id)));
+    }
+
+    public function scopeMaskUnreadable(Builder $query): Builder
+    {
+        return $query->afterQuery(function ($letters): void {
+            $letters = collect($letters)->whereInstanceOf(self::class)->filter(fn (self $l) => $l->getKey() !== null);
+
+            if ($letters->isEmpty()) {
+                return;
+            }
+
+            $readable = self::query()->readable()->whereKey($letters->map->getKey()->all())->pluck('id')->flip();
+            $letters->reject(fn (self $l) => $readable->has($l->id))->each(fn (self $l) => $l->mask());
+        });
+    }
+
+    private function mask(): void
+    {
+        $this->setRawAttributes([
+            ...$this->getAttributes(),
+            'judul_surat' => null, 'perihal' => null, 'tujuan' => null, 'deskripsi' => null,
+        ], true);
+        $this->isMasked = true;
+    }
+
     /** Label pilihan di form dokumen: "001/A.2/SGG/VII/2025 — Judul surat". */
     public function getOptionLabelAttribute(): string
     {
-        return "{$this->nomor} — {$this->judul_surat}";
+        return filled($this->judul_surat) ? "{$this->nomor} — {$this->judul_surat}" : $this->nomor;
     }
 }

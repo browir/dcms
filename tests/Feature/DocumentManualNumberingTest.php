@@ -299,9 +299,11 @@ class DocumentManualNumberingTest extends TestCase
                 'letter_number_id' => $letter->id,
                 'category_id'      => $this->category->id,
                 'tanggal_surat'    => '2026-07-15',
-                'title'            => 'SK Direktur Khusus',
+                // Nomor diambil admin: judulnya tidak ditampilkan ke user biasa, jadi diisi sendiri.
+                'title'            => null,
             ])
             ->fillForm([
+                'title'         => 'SK Direktur Khusus',
                 'document_type' => 'file',
                 'file_path'     => UploadedFile::fake()->create('sk.pdf', 20, 'application/pdf'),
             ])

@@ -51,6 +51,11 @@ class EditDocument extends EditRecord
         $record = $this->getRecord();
         $user = \Illuminate\Support\Facades\Auth::user();
 
+        // Judul di register Nomor Dokumen ikut judul dokumen yang baru diperbaiki.
+        if ($record->wasChanged('title')) {
+            $record->letterNumber?->update(['judul_surat' => $record->title]);
+        }
+
         if ($record->status === \App\Models\Document::STATUS_APPROVED && $user?->hasRole(['direktur', 'super_admin']) && ! $record->reviewed_by_direktur) {
             $record->approveByDirektur($user);
         }

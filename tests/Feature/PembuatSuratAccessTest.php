@@ -80,7 +80,7 @@ class PembuatSuratAccessTest extends TestCase
 
         return LetterNumberForm::issue([
             'unit_id' => $this->unit->id, 'category_id' => $this->category->id,
-            'tanggal_surat' => today()->toDateString(), 'judul_surat' => $judul, 'perihal' => "Perihal {$judul}",
+            'tanggal_surat' => today()->toDateString(), 'judul_surat' => $judul, 'tujuan' => "Tujuan {$judul}", 'deskripsi' => "Deskripsi {$judul}",
         ]);
     }
 
@@ -99,7 +99,7 @@ class PembuatSuratAccessTest extends TestCase
         $this->assertFalse(IncomingLetterResource::canAccess());
     }
 
-    public function test_tidak_melihat_nomor_judul_dan_perihal_user_lain(): void
+    public function test_tidak_melihat_nomor_judul_dan_tujuan_user_lain(): void
     {
         $other = $this->issue($this->user('Rekan', 'pembuat_surat'), 'Rahasia rekan');
         $user = $this->user('Pembuat', 'pembuat_surat');
@@ -109,9 +109,11 @@ class PembuatSuratAccessTest extends TestCase
         $this->assertFalse($user->can('view', $other));
 
         Livewire::test(ListLetterNumbers::class)
-            ->assertCanSeeTableRecords([$own])
-            ->assertCanNotSeeTableRecords([$other])
-            ->searchTable('Ra')
+            ->assertCanSeeTableRecords([$own, $other])
+            ->assertSee($other->nomor)
+            ->assertDontSee('dirahasiakan')
+            ->assertDontSee('Rahasia rekan')
+            ->searchTable('Rahasia')
             ->assertCountTableRecords(0);
 
         // ?nomor_surat=ID / state form yang dimanipulasi
@@ -243,7 +245,7 @@ class PembuatSuratAccessTest extends TestCase
                 ->assertCanSeeTableRecords([$mine, $theirs])
                 ->assertCanNotSeeTableRecords([$foreign])
                 ->assertSee($theirs->code_number)
-                ->assertSee('Judul dirahasiakan')
+                ->assertDontSee('dirahasiakan')
                 ->assertDontSee('Judul Rahasia')
                 ->searchTable('Ra')->assertCanNotSeeTableRecords([$theirs])
                 ->searchTable(mb_substr($theirs->code_number, 1, 2))->assertCanSeeTableRecords([$theirs]);

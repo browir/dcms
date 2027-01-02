@@ -92,16 +92,15 @@ class ViewDocument extends ViewRecord
                         ->send();
                 }),
 
-            /* ── Ubah Perihal Surat ── */
-            Action::make('edit_perihal')
-                ->label('Ubah Perihal')
+            /* ── Ubah Judul & Tujuan Surat ── */
+            Action::make('edit_tujuan')
+                ->label(fn (): string => Auth::user()?->can('updateJudul', $this->record->letterNumber) ? 'Ubah Judul & Tujuan' : 'Ubah Tujuan')
                 ->icon('heroicon-o-pencil-square')
                 ->color('warning')
-                ->visible(fn (): bool => filled($this->record->letter_number_id) && (
-                    Auth::user()?->can('edit_letter_perihal') || (method_exists(Auth::user(), 'hasRole') && Auth::user()?->hasRole('super_admin'))
-                ))
-                ->modalHeading('Ubah Perihal Surat')
-                ->modalDescription('Perbarui informasi perihal surat resmi yang sudah diterbitkan.')
+                ->visible(fn (): bool => $this->record->letterNumber !== null
+                    && (Auth::user()?->can('updatePerihal', $this->record->letterNumber) ?? false))
+                ->modalHeading('Ubah Data Surat')
+                ->modalDescription('Perbarui data surat resmi yang sudah diterbitkan.')
                 ->modalWidth('lg')
                 ->modalSubmitActionLabel('Simpan Perubahan')
                 ->form([
@@ -109,16 +108,20 @@ class ViewDocument extends ViewRecord
                         ->label('Nomor Surat')
                         ->default(fn () => $this->record->letterNumber?->nomor)
                         ->disabled(),
-                    TextInput::make('judul_surat_display')
+                    TextInput::make('judul_surat')
                         ->label('Judul Surat')
-                        ->default(fn () => $this->record->letterNumber?->judul_surat)
-                        ->disabled(),
-                    Textarea::make('perihal')
-                        ->label('Perihal Surat')
-                        ->default(fn () => $this->record->letterNumber?->perihal)
-                        ->placeholder('Masukkan perihal surat...')
+                        ->default(fn () => $this->record->title)
+                        ->required()
+                        ->maxLength(255)
+                        ->disabled(fn (): bool => ! Auth::user()?->can('updateJudul', $this->record->letterNumber)),
+                    Textarea::make('tujuan')
+                        ->label('Tujuan Surat')
+                        ->default(fn () => $this->record->letterNumber?->tujuan)
+                        ->placeholder('Masukkan tujuan surat...')
                         ->rows(3)
-                        ->required(),
+                        ->maxLength(255)
+                        // Nomor lama belum punya tujuan, jadi judulnya tetap bisa diperbaiki tanpa mengisinya.
+                        ->required(fn (): bool => filled($this->record->letterNumber?->tujuan) || ! Auth::user()?->can('updateJudul', $this->record->letterNumber)),
                 ])
                 ->action(function (array $data) {
                     $letterNumber = $this->record->letterNumber;
@@ -126,25 +129,27 @@ class ViewDocument extends ViewRecord
                         return;
                     }
 
-                    $oldPerihal = $letterNumber->perihal;
-                    $letterNumber->update([
-                        'perihal' => $data['perihal'],
-                    ]);
+                    $oldTujuan = $letterNumber->tujuan;
+                    $oldJudul = $this->record->title;
+                    $letterNumber->updateHeading($data);
+                    $this->record->refresh();
 
                     activity('dokumen')
                         ->performedOn($this->record)
                         ->causedBy(Auth::user())
                         ->withProperties([
                             'nomor_surat' => $letterNumber->nomor,
-                            'old_perihal' => $oldPerihal,
-                            'new_perihal' => $data['perihal'],
+                            'old_tujuan' => $oldTujuan,
+                            'new_tujuan' => $data['tujuan'],
+                            'old_judul' => $oldJudul,
+                            'new_judul' => $this->record->title,
                         ])
                         ->event('updated')
-                        ->log('Mengubah perihal surat resmi');
+                        ->log('Mengubah judul/tujuan surat resmi');
 
                     Notification::make()
-                        ->title('Perihal Surat Berhasil Diperbarui')
-                        ->body("Perihal untuk nomor {$letterNumber->nomor} telah diperbarui.")
+                        ->title('Data Surat Berhasil Diperbarui')
+                        ->body("Data surat untuk nomor {$letterNumber->nomor} telah diperbarui.")
                         ->success()
                         ->send();
                 }),

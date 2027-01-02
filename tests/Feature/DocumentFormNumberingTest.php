@@ -87,7 +87,7 @@ class DocumentFormNumberingTest extends TestCase
                 'unit_id' => $this->unit->id,
                 'tanggal_surat' => '2026-07-15',
                 'judul_surat' => 'SOP Pengarsipan',
-                'perihal' => 'Pengelolaan arsip unit',
+                'tujuan' => 'Pengelolaan arsip unit',
             ])
             ->assertHasNoActionErrors();
 

@@ -222,7 +222,7 @@ class DocumentInfolist
                             ->icon(fn ($state): string => $state === 'manual' ? 'heroicon-o-pencil' : 'heroicon-o-cog-6-tooth'),
 
                         TextEntry::make('letterNumber.judul_surat')
-                            ->label('Judul / Perihal Surat')
+                            ->label('Judul Surat')
                             ->icon('heroicon-o-document-text')
                             ->iconColor('gray')
                             ->columnSpan(2)
@@ -264,6 +264,13 @@ class DocumentInfolist
                             ->iconColor('primary')
                             ->placeholder('—'),
 
+                        TextEntry::make('letterNumber.tujuan')
+                            ->label('Tujuan')
+                            ->icon('heroicon-o-map-pin')
+                            ->columnSpanFull()
+                            ->visible(fn (Document $record): bool => filled($record->letterNumber?->tujuan)),
+
+                        // Hanya nomor lama: isian Perihal sudah diganti Tujuan.
                         TextEntry::make('letterNumber.perihal')
                             ->label('Perihal')
                             ->icon('heroicon-o-chat-bubble-left-ellipsis')

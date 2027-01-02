@@ -96,7 +96,7 @@ class NumberingDocumentsWidget extends Widget
     /** Nomor terbaru di register, beserta status apakah dokumennya sudah diisi. */
     private function recentNumbers(): array
     {
-        return LetterNumber::query()->access()
+        return LetterNumber::query()->access()->maskUnreadable()
             ->with('document:id,letter_number_id,deleted_at')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -109,7 +109,7 @@ class NumberingDocumentsWidget extends Widget
                 'filled' => $letter->document !== null,
                 'date' => $letter->tanggal_surat->locale('id')->isoFormat('D MMM YYYY'),
                 'url' => match (true) {
-                    $letter->document && ! $letter->document->trashed() && $this->opens(DocumentResource::class) => route('filament.admin.resources.documents.view', $letter->document),
+                    ! $letter->isMasked && $letter->document && ! $letter->document->trashed() && $this->opens(DocumentResource::class) => route('filament.admin.resources.documents.view', $letter->document),
                     $this->opens(LetterNumberResource::class) => LetterNumberResource::getUrl(),
                     default => null,
                 },

@@ -29,7 +29,7 @@ class ListLetterNumbers extends ListRecords
             'semua' => Tab::make('Semua'),
             'belum' => Tab::make('Belum diisi')
                 ->modifyQueryUsing(fn (Builder $query) => $query->available())
-                ->badge(fn () => LetterNumber::query()->access()->available()->count() ?: null)
+                ->badge(fn () => LetterNumber::query()->listed()->available()->count() ?: null)
                 ->badgeColor('warning'),
             'saya' => Tab::make('Diambil saya')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('created_by', auth()->id())),

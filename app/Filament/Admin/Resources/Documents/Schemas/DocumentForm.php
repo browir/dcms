@@ -1141,6 +1141,7 @@ class DocumentForm
 
         return LetterNumber::query()
             ->access()
+            ->maskUnreadable()
             ->available()
             ->when($companyId, fn ($q) => $q->where('company_id', $companyId))
             ->when(isset(DocumentCategory::KELOMPOK[$kelompok]), fn ($q) => $q->whereHas('category', fn ($c) => $c->where('kelompok', $kelompok)))
@@ -1161,7 +1162,7 @@ class DocumentForm
      */
     public static function letterNumberState(mixed $letterNumberId, ?string $currentTitle = null): array
     {
-        $letter = filled($letterNumberId) ? LetterNumber::query()->ownedIfRestricted()->find($letterNumberId) : null;
+        $letter = filled($letterNumberId) ? LetterNumber::query()->ownedIfRestricted()->maskUnreadable()->find($letterNumberId) : null;
 
         if (! $letter) {
             return ['category_id' => null, 'tanggal_surat' => null];
@@ -1173,7 +1174,7 @@ class DocumentForm
             'company_id' => $letter->company_id,
             'department_id' => $letter->department_id,
             'unit_id' => $letter->unit_id,
-            'title' => filled($currentTitle) ? $currentTitle : $letter->judul_surat,
+            'title' => filled($currentTitle) || $letter->isMasked ? $currentTitle : $letter->judul_surat,
         ];
     }
 

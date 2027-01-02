@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Form "Ambil Nomor Dokumen" — dipakai di halaman Nomor Dokumen dan langsung dari form
@@ -122,7 +123,9 @@ class LetterNumberForm
 
                     DatePicker::make('tanggal_surat')
                         ->label('Tanggal Dokumen')
-                        ->helperText('Menentukan bulan & tahun di nomor.')
+                        ->helperText('Menentukan bulan & tahun di nomor. Hanya hari ini atau tanggal mundur.')
+                        ->maxDate(fn () => today()->endOfDay())
+                        ->validationMessages(['before_or_equal' => 'Tanggal dokumen tidak boleh melewati hari ini.'])
                         ->native(false)
                         ->displayFormat('d M Y')
                         ->default(fn () => today())
@@ -135,8 +138,10 @@ class LetterNumberForm
                         ->required()
                         ->maxLength(255),
 
-                    TextInput::make('perihal')
-                        ->label('Perihal')
+                    TextInput::make('tujuan')
+                        ->label('Tujuan')
+                        ->placeholder('Contoh: Dinas Kesehatan Kota Banjarbaru')
+                        ->required()
                         ->maxLength(255),
 
                     Textarea::make('deskripsi')
@@ -178,6 +183,13 @@ class LetterNumberForm
         $category = DocumentCategory::query()->findOrFail($data['category_id']);
         $tanggal  = Carbon::parse($data['tanggal_surat']);
 
+        // Pertahanan kedua selain maxDate() di form: nomor tidak boleh diterbitkan untuk tanggal depan.
+        if ($tanggal->isAfter(today()->endOfDay())) {
+            throw ValidationException::withMessages([
+                'tanggal_surat' => 'Tanggal dokumen tidak boleh melewati hari ini.',
+            ]);
+        }
+
         if ($mode === LetterNumber::NUMBERING_MANUAL) {
             // Otorisasi ganda (defensive): visible() hanya menyembunyikan UI.
             if (! LetterNumberManualService::canCreateManual($user)) {
@@ -192,7 +204,6 @@ class LetterNumberForm
                 tanggal: $tanggal,
                 nomorManual: $data['nomor_manual'] ?? '',
                 judul: $data['judul_surat'],
-                perihal: $data['perihal'] ?? null,
                 deskripsi: $data['deskripsi'] ?? null,
                 by: $user,
             );
@@ -203,10 +214,13 @@ class LetterNumberForm
                 $category,
                 $tanggal,
                 $data['judul_surat'],
-                $data['perihal'] ?? null,
-                $data['deskripsi'] ?? null,
-                $user,
+                deskripsi: $data['deskripsi'] ?? null,
+                by: $user,
             );
+        }
+
+        if (filled($data['tujuan'] ?? null)) {
+            $letter->update(['tujuan' => $data['tujuan']]);
         }
 
         // Surat dibuat di luar sistem: hanya butuh nomor, tidak perlu diisi dokumen resmi.

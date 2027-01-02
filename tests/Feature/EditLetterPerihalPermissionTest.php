@@ -98,7 +98,7 @@ class EditLetterPerihalPermissionTest extends TestCase
         $customPermissions = config('filament-shield.custom_permissions');
 
         $this->assertArrayHasKey('edit_letter_perihal', $customPermissions);
-        $this->assertEquals('Ubah perihal surat setelah terbit', $customPermissions['edit_letter_perihal']);
+        $this->assertEquals('Ubah tujuan surat setelah terbit', $customPermissions['edit_letter_perihal']);
     }
 
     public function test_super_admin_can_update_perihal_via_policy(): void

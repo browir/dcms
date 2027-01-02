@@ -1056,7 +1056,7 @@ class Document extends Model implements Auditable
             $attributes[$key] = null;
         }
 
-        $this->setRawAttributes([...$attributes, 'title' => 'Judul dirahasiakan'], true);
+        $this->setRawAttributes($attributes, true);
         foreach (['user', 'updatedByUser', 'department'] as $relation) {
             $this->setRelation($relation, null);
         }

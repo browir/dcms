@@ -332,6 +332,12 @@ class User extends Authenticatable implements Auditable, FilamentUser, HasAvatar
         return $this->hasRole(\App\Support\RoleAccess::PEMBUAT_SURAT_ROLE) && ! $this->hasRole('super_admin');
     }
 
+    /** Sekretaris perusahaan tersebut: boleh memperbaiki & menghapus dokumen buatan user lain di sana. */
+    public function isSecretaryOf(?int $companyId): bool
+    {
+        return $companyId !== null && (int) $this->company_id === $companyId && $this->hasRole('Sekretaris');
+    }
+
     /** Role yang mewakili jabatan: role jabatan didahulukan dari role dasar/tambahan. */
     public function mainRoleName(): ?string
     {

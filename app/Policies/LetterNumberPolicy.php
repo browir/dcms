@@ -41,6 +41,10 @@ class LetterNumberPolicy
     public function view(AuthUser $authUser, LetterNumber $letterNumber): bool
     {
         /** @var \App\Models\User $authUser */
+        if ($letterNumber->isMasked) {
+            return false;
+        }
+
         if ($authUser->seesOnlyOwnLetterNumbers() && $letterNumber->created_by !== $authUser->id) {
             return false;
         }
@@ -60,17 +64,33 @@ class LetterNumberPolicy
         return $this->updatePerihal($authUser, $letterNumber);
     }
 
+    /** Tujuan surat (dulu Perihal, nama izinnya tetap supaya pengaturan role tidak hilang). */
     public function updatePerihal(AuthUser $authUser, LetterNumber $letterNumber): bool
     {
         if (method_exists($authUser, 'hasRole') && $authUser->hasRole('super_admin')) {
             return true;
         }
 
-        return $authUser->can('edit_letter_perihal');
+        if ($letterNumber->isMasked) {
+            return false;
+        }
+
+        return $authUser->can('edit_letter_perihal') || $this->updateJudul($authUser, $letterNumber);
+    }
+
+    /** Judul surat terbit: hanya super_admin dan Sekretaris perusahaan penerbitnya. */
+    public function updateJudul(AuthUser $authUser, LetterNumber $letterNumber): bool
+    {
+        /** @var \App\Models\User $authUser */
+        return $authUser->hasRole('super_admin') || $authUser->isSecretaryOf($letterNumber->company_id);
     }
 
     public function delete(AuthUser $authUser, LetterNumber $letterNumber): bool
     {
+        if ($letterNumber->isMasked) {
+            return false;
+        }
+
         // Nomor yang sudah diisi ke dokumen atau kegiatan rapat tidak boleh dihapus
         if ($letterNumber->document !== null || $letterNumber->agenda !== null) {
             return false;

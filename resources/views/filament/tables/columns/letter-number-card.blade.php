@@ -7,7 +7,7 @@
         $record->agenda !== null => ['Surat kegiatan', 'success'],
         default => ['Belum diisi', 'warning'],
     };
-    $canFill = ! $record->document && ! $record->agenda && (auth()->user()?->can('create', \App\Models\Document::class) ?? false);
+    $canFill = ! $record->isMasked && ! $record->document && ! $record->agenda && (auth()->user()?->can('create', \App\Models\Document::class) ?? false);
 @endphp
 
 {{-- Desktop: nomor --}}
@@ -35,13 +35,18 @@
             <span class="dcms-mcard-badge dcms-tone-{{ $used[1] }}">{{ $used[0] }}</span>
         </div>
         <div class="dcms-mcard-grid">
+            @unless ($record->isMasked)
             <div class="dcms-mcard-span">
                 <div class="dcms-mcard-label">Judul</div>
                 <div class="dcms-mcard-value">{{ $record->judul_surat }}</div>
-                @if ($record->perihal)
-                    <div class="dcms-mcard-meta">{{ $record->perihal }}</div>
+                @if ($record->tujuan)
+                    <div class="dcms-mcard-meta">Tujuan: {{ $record->tujuan }}</div>
+                @endif
+                @if ($record->deskripsi)
+                    <div class="dcms-mcard-meta">{{ \Illuminate\Support\Str::limit($record->deskripsi, 80) }}</div>
                 @endif
             </div>
+            @endunless
             <div>
                 <div class="dcms-mcard-label">Tanggal</div>
                 <div class="dcms-mcard-value">{{ $record->tanggal_surat->translatedFormat('d M Y') }}</div>

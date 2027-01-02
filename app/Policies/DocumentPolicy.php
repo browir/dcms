@@ -51,11 +51,12 @@ class DocumentPolicy
             return true;
         }
 
+        /** @var User $authUser */
         return ! $document->isMasked
-            && $authUser->hasRole('Sekretaris')
-            && $authUser->can('Update:Document')
-            && ($document->user_id === $authUser->id
-                || ($authUser->company_id && $document->company_id === $authUser->company_id));
+            && ($authUser->isSecretaryOf($document->company_id)
+                || ($authUser->hasRole('Sekretaris')
+                    && $authUser->can('Update:Document')
+                    && $document->user_id === $authUser->id));
     }
 
     /**
@@ -93,18 +94,22 @@ class DocumentPolicy
         return false;
     }
 
+    /** Sekretaris boleh menghapus (ke Recycle Bin) semua dokumen perusahaannya, termasuk buatan user lain. */
     public function delete(AuthUser $authUser, Document $document): bool
     {
         if ($authUser->hasRole('super_admin')) {
             return true;
         }
 
-        return ! $document->isMasked && $authUser->can('Delete:Document');
+        /** @var User $authUser */
+        return ! $document->isMasked
+            && ($authUser->isSecretaryOf($document->company_id) || $authUser->can('Delete:Document'));
     }
 
     public function deleteAny(AuthUser $authUser): bool
     {
-        if ($authUser->hasRole('super_admin')) {
+        // Tiap dokumen tetap dicek lewat delete() (authorizeIndividualRecords).
+        if ($authUser->hasRole(['super_admin', 'Sekretaris'])) {
             return true;
         }
 

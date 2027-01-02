@@ -65,7 +65,7 @@ class LetterNumberResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->access()->with(['unit', 'creator', 'document', 'agenda', 'category']);
+        return parent::getEloquentQuery()->listed()->with(['unit', 'creator', 'document', 'agenda', 'category']);
     }
 
     public static function table(Table $table): Table
@@ -94,11 +94,23 @@ class LetterNumberResource extends Resource
                     ->visibleFrom('md'),
 
                 TextColumn::make('judul_surat')
-                    ->label('Judul / Perihal')
+                    ->label('Judul / Tujuan')
                     ->grow()
-                    ->description(fn (LetterNumber $record): ?string => $record->perihal)
-                    ->searchable(['judul_surat', 'perihal'])
+                    ->description(fn (LetterNumber $record): ?string => filled($record->tujuan) ? "Tujuan: {$record->tujuan}" : null)
+                    // Judul/tujuan yang disamarkan tidak boleh bisa ditebak lewat pencarian.
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(fn (Builder $q) => $q
+                        ->readable()
+                        ->where(fn (Builder $w) => $w
+                            ->where('judul_surat', 'like', "%{$search}%")
+                            ->orWhere('tujuan', 'like', "%{$search}%"))))
                     ->wrap(),
+
+                TextColumn::make('deskripsi')
+                    ->label('Deskripsi')
+                    ->limit(80)
+                    ->tooltip(fn (LetterNumber $record): ?string => $record->deskripsi)
+                    ->wrap()
+                    ->visibleFrom('lg'),
 
                 TextColumn::make('unit.name')
                     ->label('Unit')
@@ -171,13 +183,13 @@ class LetterNumberResource extends Resource
                         ->label('Isi Dokumen')
                         ->icon('heroicon-m-document-plus')
                         ->color('primary')
-                        ->visible(fn (LetterNumber $record): bool => ! $record->document && ! $record->agenda && ! $record->is_external && (auth()->user()?->can('create', Document::class) ?? false))
+                        ->visible(fn (LetterNumber $record): bool => ! $record->isMasked && ! $record->document && ! $record->agenda && ! $record->is_external && (auth()->user()?->can('create', Document::class) ?? false))
                         ->url(fn (LetterNumber $record): string => DocumentResource::getUrl('create', ['nomor_surat' => $record->id])),
                     Action::make('lihatDokumen')
                         ->label('Lihat Dokumen')
                         ->icon('heroicon-m-eye')
                         ->color('gray')
-                        ->visible(fn (LetterNumber $record): bool => $record->document !== null && $record->document->trashed() === false)
+                        ->visible(fn (LetterNumber $record): bool => ! $record->isMasked && $record->document !== null && $record->document->trashed() === false)
                         ->url(fn (LetterNumber $record): string => DocumentResource::getUrl('view', ['record' => $record->document])),
                     Action::make('lihatKegiatan')
                         ->label('Lihat Kegiatan')
@@ -185,12 +197,12 @@ class LetterNumberResource extends Resource
                         ->color('gray')
                         ->visible(fn (LetterNumber $record): bool => $record->agenda !== null)
                         ->url(fn (LetterNumber $record): string => AgendaResource::getUrl('view', ['record' => $record->agenda])),
-                    Action::make('ubahPerihal')
-                        ->label('Ubah Perihal')
+                    Action::make('ubahTujuan')
+                        ->label(fn (LetterNumber $record): string => auth()->user()?->can('updateJudul', $record) ? 'Ubah Judul & Tujuan' : 'Ubah Tujuan')
                         ->icon('heroicon-m-pencil-square')
                         ->color('warning')
-                        ->visible(fn (LetterNumber $record): bool => auth()->user()?->can('edit_letter_perihal') || (method_exists(auth()->user(), 'hasRole') && auth()->user()?->hasRole('super_admin')))
-                        ->modalHeading(fn (LetterNumber $record): string => "Ubah Perihal: {$record->nomor}")
+                        ->visible(fn (LetterNumber $record): bool => auth()->user()?->can('updatePerihal', $record) ?? false)
+                        ->modalHeading(fn (LetterNumber $record): string => "Ubah Data Surat: {$record->nomor}")
                         ->modalWidth('lg')
                         ->modalSubmitActionLabel('Simpan Perubahan')
                         ->form(fn (LetterNumber $record): array => [
@@ -198,25 +210,27 @@ class LetterNumberResource extends Resource
                                 ->label('Nomor Dokumen')
                                 ->default($record->nomor)
                                 ->disabled(),
-                            TextInput::make('judul_display')
+                            TextInput::make('judul_surat')
                                 ->label('Judul Dokumen')
                                 ->default($record->judul_surat)
-                                ->disabled(),
-                            Textarea::make('perihal')
-                                ->label('Perihal')
-                                ->default($record->perihal)
-                                ->placeholder('Masukkan perihal dokumen...')
+                                ->required()
+                                ->maxLength(255)
+                                ->disabled(! auth()->user()?->can('updateJudul', $record)),
+                            Textarea::make('tujuan')
+                                ->label('Tujuan')
+                                ->default($record->tujuan)
+                                ->placeholder('Masukkan tujuan surat...')
                                 ->rows(3)
-                                ->required(),
+                                ->maxLength(255)
+                                // Nomor lama belum punya tujuan, jadi judulnya tetap bisa diperbaiki tanpa mengisinya.
+                                ->required(filled($record->tujuan) || ! auth()->user()?->can('updateJudul', $record)),
                         ])
                         ->action(function (LetterNumber $record, array $data): void {
-                            $record->update([
-                                'perihal' => $data['perihal'],
-                            ]);
+                            $record->updateHeading($data);
 
                             Notification::make()
-                                ->title('Perihal Berhasil Diperbarui')
-                                ->body("Perihal untuk nomor {$record->nomor} telah diperbarui.")
+                                ->title('Data Surat Berhasil Diperbarui')
+                                ->body("Data surat untuk nomor {$record->nomor} telah diperbarui.")
                                 ->success()
                                 ->send();
                         }),
