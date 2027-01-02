@@ -95,16 +95,19 @@ class SekretarisKelolaDokumenTest extends TestCase
         $this->actingAs($this->secretary);
 
         Livewire::test(ViewDocument::class, ['record' => $document->id])
-            ->callAction('edit_tujuan', ['judul_surat' => 'Judul baru', 'tujuan' => 'Tujuan baru'])
+            ->callAction('edit_tujuan', ['judul_surat' => 'Judul baru', 'tujuan' => 'Tujuan baru', 'deskripsi' => 'Deskripsi baru'])
             ->assertHasNoActionErrors();
         $this->assertSame('Judul baru', $document->refresh()->title);
         $this->assertSame(['Judul baru', 'Tujuan baru'], [$document->letterNumber->judul_surat, $document->letterNumber->tujuan]);
 
+        $this->assertSame('Deskripsi baru', $document->letterNumber->deskripsi);
+
         Livewire::test(ListLetterNumbers::class)
-            ->callTableAction('ubahTujuan', $document->letterNumber, ['judul_surat' => 'Judul register', 'tujuan' => 'Tujuan register'])
+            ->callTableAction('ubahTujuan', $document->letterNumber, ['judul_surat' => 'Judul register', 'tujuan' => 'Tujuan register', 'deskripsi' => 'Deskripsi register'])
             ->assertHasNoTableActionErrors();
         $this->assertSame('Judul register', $document->refresh()->title);
         $this->assertSame('Tujuan register', $document->letterNumber->refresh()->tujuan);
+        $this->assertSame('Deskripsi register', $document->letterNumber->deskripsi);
 
         Livewire::test(EditDocument::class, ['record' => $document->id])
             ->fillForm(['title' => 'Judul form'])->call('save')->assertHasNoFormErrors();
@@ -141,8 +144,9 @@ class SekretarisKelolaDokumenTest extends TestCase
         $this->staff->givePermissionTo('edit_letter_perihal');
         $this->actingAs($this->staff);
         Livewire::test(ViewDocument::class, ['record' => $document->id])
-            ->callAction('edit_tujuan', ['judul_surat' => 'Diretas', 'tujuan' => 'Tujuan staf']);
+            ->callAction('edit_tujuan', ['judul_surat' => 'Diretas', 'tujuan' => 'Tujuan staf', 'deskripsi' => 'Diretas']);
         $this->assertSame('Judul lama', $document->refresh()->title);
+        $this->assertNull($document->letterNumber->deskripsi);
         $this->assertSame(['Judul lama', 'Tujuan staf'], [$document->letterNumber->judul_surat, $document->letterNumber->tujuan]);
     }
 

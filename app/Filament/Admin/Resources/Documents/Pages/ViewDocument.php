@@ -92,9 +92,9 @@ class ViewDocument extends ViewRecord
                         ->send();
                 }),
 
-            /* ── Ubah Judul & Tujuan Surat ── */
+            /* ── Ubah Judul, Tujuan & Deskripsi Surat ── */
             Action::make('edit_tujuan')
-                ->label(fn (): string => Auth::user()?->can('updateJudul', $this->record->letterNumber) ? 'Ubah Judul & Tujuan' : 'Ubah Tujuan')
+                ->label(fn (): string => Auth::user()?->can('updateJudul', $this->record->letterNumber) ? 'Ubah Data Surat' : 'Ubah Tujuan')
                 ->icon('heroicon-o-pencil-square')
                 ->color('warning')
                 ->visible(fn (): bool => $this->record->letterNumber !== null
@@ -122,6 +122,11 @@ class ViewDocument extends ViewRecord
                         ->maxLength(255)
                         // Nomor lama belum punya tujuan, jadi judulnya tetap bisa diperbaiki tanpa mengisinya.
                         ->required(fn (): bool => filled($this->record->letterNumber?->tujuan) || ! Auth::user()?->can('updateJudul', $this->record->letterNumber)),
+                    Textarea::make('deskripsi')
+                        ->label('Deskripsi')
+                        ->default(fn () => $this->record->letterNumber?->deskripsi)
+                        ->rows(3)
+                        ->visible(fn (): bool => Auth::user()?->can('updateJudul', $this->record->letterNumber) ?? false),
                 ])
                 ->action(function (array $data) {
                     $letterNumber = $this->record->letterNumber;
@@ -130,6 +135,7 @@ class ViewDocument extends ViewRecord
                     }
 
                     $oldTujuan = $letterNumber->tujuan;
+                    $oldDeskripsi = $letterNumber->deskripsi;
                     $oldJudul = $this->record->title;
                     $letterNumber->updateHeading($data);
                     $this->record->refresh();
@@ -143,9 +149,11 @@ class ViewDocument extends ViewRecord
                             'new_tujuan' => $data['tujuan'],
                             'old_judul' => $oldJudul,
                             'new_judul' => $this->record->title,
+                            'old_deskripsi' => $oldDeskripsi,
+                            'new_deskripsi' => $letterNumber->deskripsi,
                         ])
                         ->event('updated')
-                        ->log('Mengubah judul/tujuan surat resmi');
+                        ->log('Mengubah judul/tujuan/deskripsi surat resmi');
 
                     Notification::make()
                         ->title('Data Surat Berhasil Diperbarui')

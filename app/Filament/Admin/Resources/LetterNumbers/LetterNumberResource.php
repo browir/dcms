@@ -209,7 +209,7 @@ class LetterNumberResource extends Resource
                         ->visible(fn (LetterNumber $record): bool => $record->agenda !== null)
                         ->url(fn (LetterNumber $record): string => AgendaResource::getUrl('view', ['record' => $record->agenda])),
                     Action::make('ubahTujuan')
-                        ->label(fn (LetterNumber $record): string => auth()->user()?->can('updateJudul', $record) ? 'Ubah Judul & Tujuan' : 'Ubah Tujuan')
+                        ->label(fn (LetterNumber $record): string => auth()->user()?->can('updateJudul', $record) ? 'Ubah Data Surat' : 'Ubah Tujuan')
                         ->icon('heroicon-m-pencil-square')
                         ->color('warning')
                         ->visible(fn (LetterNumber $record): bool => auth()->user()?->can('updatePerihal', $record) ?? false)
@@ -235,6 +235,11 @@ class LetterNumberResource extends Resource
                                 ->maxLength(255)
                                 // Nomor lama belum punya tujuan, jadi judulnya tetap bisa diperbaiki tanpa mengisinya.
                                 ->required(filled($record->tujuan) || ! auth()->user()?->can('updateJudul', $record)),
+                            Textarea::make('deskripsi')
+                                ->label('Deskripsi')
+                                ->default($record->deskripsi)
+                                ->rows(3)
+                                ->visible(auth()->user()?->can('updateJudul', $record) ?? false),
                         ])
                         ->action(function (LetterNumber $record, array $data): void {
                             $record->updateHeading($data);

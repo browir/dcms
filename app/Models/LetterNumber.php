@@ -90,14 +90,14 @@ class LetterNumber extends Model
     }
 
     /**
-     * Ubah judul/tujuan nomor yang sudah terbit; judul dokumen yang memakai nomor ini ikut disamakan.
+     * Ubah judul/tujuan/deskripsi nomor yang sudah terbit; judul dokumen yang memakai nomor ini ikut disamakan.
      *
-     * @param  array{judul_surat?: string, tujuan?: string|null}  $data
+     * @param  array{judul_surat?: string, tujuan?: string|null, deskripsi?: string|null}  $data
      */
     public function updateHeading(array $data): void
     {
         DB::transaction(function () use ($data): void {
-            $this->update(array_intersect_key($data, array_flip(['judul_surat', 'tujuan'])));
+            $this->update(array_intersect_key($data, array_flip(['judul_surat', 'tujuan', 'deskripsi'])));
 
             if (isset($data['judul_surat'])) {
                 $this->document?->update(['title' => $data['judul_surat']]);
