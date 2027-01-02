@@ -160,6 +160,7 @@ class SekretarisKelolaDokumenTest extends TestCase
             ->callAction('create', [...$data, 'tujuan' => 'Dinas Kesehatan, u.p. Kabid Yankes'])
             ->assertHasNoActionErrors();
         $this->assertSame('Dinas Kesehatan, u.p. Kabid Yankes', LetterNumber::query()->sole()->tujuan);
+        Livewire::test(ListLetterNumbers::class)->assertSee('Belum diisi')->mountAction('create')->assertDontSee('Surat dibuat di luar sistem');
     }
 
     public function test_nomor_surat_hanya_untuk_hari_ini_atau_tanggal_mundur(): void

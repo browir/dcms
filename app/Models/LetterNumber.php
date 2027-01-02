@@ -34,7 +34,7 @@ class LetterNumber extends Model
         'perihal',
         'tujuan',
         'deskripsi',
-        'is_external',
+        'is_external', // penanda lama, sudah tidak dipakai: surat dari luar sistem pun wajib diunggah
         'created_by',
     ];
 
@@ -124,7 +124,6 @@ class LetterNumber extends Model
     public function scopeAvailable(Builder $query): Builder
     {
         return $query
-            ->where('is_external', false) // surat di luar sistem tidak perlu diisi dokumen
             ->whereNotIn('id', DB::table('documents')->whereNotNull('letter_number_id')->select('letter_number_id'))
             ->whereNotIn('id', DB::table('agendas')->whereNotNull('letter_number_id')->select('letter_number_id'));
     }

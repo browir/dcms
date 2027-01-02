@@ -32,16 +32,14 @@ class SingleNumberingPathTest extends TestCase
         $this->unit = Unit::create(['name' => 'Kepegawaian', 'prefix' => '2', 'department_id' => $department->id]);
     }
 
-    public function test_nomor_surat_di_luar_sistem_tidak_masuk_daftar_belum_diisi(): void
+    public function test_nomor_lama_berpenanda_luar_sistem_tetap_harus_diisi_dokumen(): void
     {
         $letter = app(LetterNumberService::class)->issue(
             $this->unit, JenisSurat::SURAT_KEPUTUSAN, Carbon::parse('2026-12-19'), 'Surat ke Dinkes',
         );
-        $this->assertSame(1, LetterNumber::query()->available()->count());
-
         $letter->forceFill(['is_external' => true])->save();
 
-        $this->assertSame(0, LetterNumber::query()->available()->count());
+        $this->assertSame(1, LetterNumber::query()->available()->count());
     }
 
     public function test_nomor_baru_melewati_nomor_lama_dari_menu_surat_keluar(): void
