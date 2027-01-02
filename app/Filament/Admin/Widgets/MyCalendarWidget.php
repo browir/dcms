@@ -140,6 +140,17 @@ class MyCalendarWidget extends CalendarWidget
         if (! $meeting) {
             return false;
         }
+
+        // Geser jadwal = mengedit rapat; false mengembalikan posisi di kalender.
+        if (! auth()->user()?->can('update', $meeting)) {
+            Notification::make()
+                ->title('Hanya pembuat atau notulis yang bisa mengubah jadwal rapat ini')
+                ->danger()
+                ->send();
+
+            return false;
+        }
+
         // Guava sudah menyediakan date baru di $info->start
         $newDate = $info->event->getStart();
         // dd($newDate);

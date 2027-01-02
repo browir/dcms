@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\Meeting;
+use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Foundation\Auth\User as AuthUser;
 
@@ -27,9 +28,20 @@ class MeetingPolicy
         return $authUser->can('Create:Meeting');
     }
 
+    /**
+     * Hanya pembuat dan notulis rapat yang boleh mengedit, kecuali super_admin dan Sekretaris.
+     * Kabid, direktur, peserta, dan rekan satu unit cukup melihat.
+     */
     public function update(AuthUser $authUser, Meeting $meeting): bool
     {
-        return $authUser->can('Update:Meeting');
+        if (! $authUser->can('Update:Meeting')) {
+            return false;
+        }
+
+        /** @var User $authUser */
+        return $authUser->hasRole(['super_admin', 'Sekretaris'])
+            || (int) $meeting->created_by === $authUser->id
+            || (int) $meeting->notulis_id === $authUser->id;
     }
 
     public function delete(AuthUser $authUser, Meeting $meeting): bool
